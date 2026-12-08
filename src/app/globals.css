@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --color-accent: #C8A96E;
+  --color-accent-deep: #8B7648;
+}
+
 :root {
   --bg: #0E0D0C;
   --surface: #151412;
@@ -10,15 +15,15 @@
   --gold: #C8A96E;
   --gold-dark: #8B7648;
   --gold-glow: rgba(200, 169, 110, 0.08);
-  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
-  --font-body: var(--font-source-serif), "Source Serif 4", Georgia, serif;
 }
 
 html { background: var(--bg); }
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-body);
+  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-body: var(--font-source-serif), "Source Serif 4", Georgia, serif;
+  font-family: var(--font-source-serif), "Source Serif 4", Georgia, serif;
   -webkit-font-smoothing: antialiased;
 }
 ::selection { background: var(--gold); color: var(--bg); }
@@ -102,7 +107,7 @@ body {
   gap: 10px;
   padding: 12px 28px;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   font-style: italic;
   border: 1px solid var(--gold);
@@ -146,4 +151,54 @@ body {
   filter: blur(120px);
   opacity: 0.06;
   pointer-events: none;
+}
+
+/* ── Type scale ── */
+.t-eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.t-ui { font-size: 0.75rem; letter-spacing: 0.02em; }
+.t-body { font-size: 0.875rem; line-height: 1.6; }
+.t-lede { font-size: 1rem; line-height: 1.7; }
+
+/* ── Entry motion ── */
+.rise { animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.gold-rule { transform-origin: left center; animation: draw 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ── Skip link ── */
+.skip-link {
+  position: absolute; left: 16px; top: -80px; z-index: 60;
+  padding: 10px 18px;
+  background: var(--gold); color: var(--bg);
+  font-family: var(--font-body);
+  font-size: 0.875rem; font-weight: 600;
+  transition: top 0.18s ease;
+}
+.skip-link:focus-visible { top: 12px; }
+
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

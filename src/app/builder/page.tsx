@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Eye, EyeOff, Edit3, Trash2, Save, LayoutDashboard } from "lucide-react";
+import { Plus, Eye, EyeOff, Edit3, Trash2, Save, LayoutDashboard } from "@/components/icons";
 import { useStore } from "@/lib/store";
 import type { Service, Profile } from "@/lib/store";
 
@@ -88,10 +88,10 @@ export default function BuilderPage() {
                 <p className="font-mono text-xs text-accent">{formatIDR(s.price)} / {s.unit}</p>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => updateService(s.id, { visible: !s.visible })} className="rounded p-1.5 text-zinc-500 hover:text-zinc-300 transition-colors">
+                <button onClick={() => updateService(s.id, { visible: !s.visible })} aria-label={`${s.visible ? "Sembunyikan" : "Tampilkan"} ${s.name}`} className="rounded p-1.5 text-zinc-500 hover:text-zinc-300 transition-colors">
                   {s.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                 </button>
-                <button onClick={() => removeService(s.id)} className="rounded p-1.5 text-zinc-500 hover:text-red-400 transition-colors">
+                <button onClick={() => removeService(s.id)} aria-label={`Hapus ${s.name}`} className="rounded p-1.5 text-zinc-500 hover:text-red-400 transition-colors">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>

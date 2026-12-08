@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Calculator, FileText, LayoutDashboard, ArrowRight } from "lucide-react";
+import { Calculator, FileText, LayoutDashboard, ArrowRight } from "@/components/icons";
 
 const tools = [
   {
@@ -35,20 +35,20 @@ export default function Home() {
         {/* Ambient glow */}
         <div className="hero-glow left-0 top-0 h-96 w-96" style={{ background: "var(--gold)" }} />
 
-        <div className="relative z-10 max-w-3xl space-y-8">
+        <div className="rise relative z-10 max-w-3xl space-y-8">
           <div className="gold-rule" />
           
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#C8A96E]">
+          <p className="t-eyebrow text-[#C8A96E]">
             Editorial Freelancer Pricing
           </p>
 
-          <h1 className="display-number">
+          <h2 className="display-number">
             Your work,{" "}
             <em>priced</em>{" "}
             right.
-          </h1>
+          </h2>
 
-          <p className="max-w-lg text-base leading-relaxed text-[#7A7568] font-medium">
+          <p className="t-lede max-w-lg text-[#7A7568] font-medium">
             Tools pricing lengkap untuk freelancer Indonesia. Buat rate card profesional,
             hitung proyek dengan kalkulator presisi, dan generate invoice siap kirim — 
             semua dari satu dashboard.
@@ -101,7 +101,7 @@ export default function Home() {
                   </p>
                 </div>
 
-                <div className="mt-auto flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#4A4640] transition-colors group-hover:text-[#C8A96E]">
+                <div className="mt-auto flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#7A7568] transition-colors group-hover:text-[#C8A96E]">
                   <span>Explore</span>
                   <ArrowRight size={12} />
                 </div>
@@ -121,7 +121,7 @@ export default function Home() {
           </blockquote>
           <div className="flex items-center gap-3">
             <div className="gold-rule" style={{ width: 40 }} />
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#4A4640]">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7A7568]">
               Rate Card Pro Philosophy
             </p>
           </div>

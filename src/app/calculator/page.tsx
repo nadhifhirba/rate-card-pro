@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Calculator, Plus, Trash2, Save } from "lucide-react";
+import { Calculator, Plus, Trash2, Save } from "@/components/icons";
 import { useStore } from "@/lib/store";
 import type { Quote } from "@/lib/store";
 
@@ -135,7 +135,7 @@ export default function CalculatorPage() {
                   <span className="font-mono text-sm text-zinc-200">{q.name}</span>
                   <span className="ml-2 font-mono text-xs text-zinc-500">{q.items.length} item • {formatIDR(after + tax)}</span>
                 </div>
-                <button onClick={() => removeQuote(q.id)} className="text-zinc-600 hover:text-red-500"><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => removeQuote(q.id)} aria-label={`Hapus quote ${q.name}`} className="text-zinc-600 hover:text-red-500"><Trash2 className="h-4 w-4" /></button>
               </div>
             );
           })}

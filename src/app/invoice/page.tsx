@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
-import { ChevronDown, ChevronRight, FileDown, Plus, Receipt, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, FileDown, Plus, Receipt, Trash2 } from "@/components/icons";
 import { useStore } from "@/lib/store";
 import type { Invoice, Quote } from "@/lib/store";
 
@@ -418,7 +418,7 @@ export default function InvoicePage() {
           <div>
             <div className="flex items-center gap-2">
               <Receipt className="h-5 w-5 text-accent" />
-              <h1 className="font-mono text-xl font-bold tracking-tight text-zinc-100">Invoice Generator</h1>
+              <h2 className="font-mono text-xl font-bold tracking-tight text-zinc-100">Invoice Generator</h2>
             </div>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
               Buat invoice profesional dari quote tersimpan, cek preview realtime, lalu export PDF dengan satu klik.
