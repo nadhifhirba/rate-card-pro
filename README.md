@@ -1,7 +1,16 @@
 # Rate Card Pro
 
-Pricing workspace for Indonesian freelancers: build a rate card, price a project with
-the cost calculator, and turn the quote into an invoice.
+A freelancer's rate card, project calculator and invoice builder, written as a one-page agreement with numbered clauses.
+
+![Rate Card Pro home page](public/readme/hero.png)
+
+## What it does
+
+- **Pasal 1, Tarif**: list your services and prices, hide the ones you quote per client.
+- **Pasal 2, Kalkulator**: pick services, set quantities, add discount and PPN, save the result as a quote.
+- **Pasal 3, Invoice**: turn a quote into an invoice, track draf / terkirim / lunas, export a PDF (jsPDF).
+
+Data lives in `localStorage` through the zustand store in `src/lib/store.ts`. No accounts, no server, no payment collection.
 
 ## Run
 
@@ -10,11 +19,4 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Production build: `npm run build && npm start`.
-
-## Status
-
-Prototype. Rate cards, quotes and invoices persist in `localStorage` through the zustand
-store in `src/lib/store.ts`; clearing site data removes them. Invoice PDF export runs in
-the browser with jsPDF and html2canvas, so the layout is a canvas capture rather than a
-typeset document. No accounts, no server, no payment collection.
+Open http://localhost:3000. Production: `npm run build && npm start`.

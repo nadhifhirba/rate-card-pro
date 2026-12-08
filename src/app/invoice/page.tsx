@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
-import { ChevronDown, ChevronRight, FileDown, Plus, Receipt, Trash2 } from "@/components/icons";
+import { ChevronDown, ChevronRight, FileDown, Plus, Trash2 } from "@/components/icons";
 import { useStore } from "@/lib/store";
 import type { Invoice, Quote } from "@/lib/store";
 
@@ -15,9 +15,9 @@ const statusLabel: Record<Invoice["status"], string> = {
 };
 
 const statusTone: Record<Invoice["status"], string> = {
-  draft: "border-zinc-700 bg-zinc-950 text-zinc-300",
-  sent: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  paid: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  draft: "",
+  sent: "status-sent",
+  paid: "status-paid",
 };
 
 const nextInvoiceNumber = (counter: number) => `INV-${String(counter + 1).padStart(3, "0")}`;
@@ -230,7 +230,7 @@ export default function InvoicePage() {
     const left = 14;
     const right = 14;
     const contentW = pageW - left - right;
-    const accent: [number, number, number] = [255, 107, 0];
+    const accent: [number, number, number] = [158, 27, 27];
     const muted: [number, number, number] = [120, 120, 130];
 
     const drawHeader = () => {
@@ -397,482 +397,353 @@ export default function InvoicePage() {
 
   if (!mounted) {
     return (
-      <div className="space-y-4">
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-          <p className="font-mono text-sm text-zinc-500">Memuat data invoice…</p>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="h-[32rem] rounded-lg border border-zinc-800 bg-zinc-900" />
-          <div className="h-[32rem] rounded-lg border border-zinc-800 bg-zinc-900" />
-        </div>
+      <div className="note" role="status">
+        Memuat data invoice…
       </div>
     );
   }
 
   const canSave = draft.clientName.trim().length > 0 && draft.items.length > 0;
+  const invoiceTotal = (inv: Invoice) => {
+    const subtotal = inv.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
+    const discountValue =
+      inv.discountType === "%"
+        ? subtotal * (Math.max(0, inv.discount) / 100)
+        : Math.min(Math.max(0, inv.discount), subtotal);
+    const taxable = Math.max(0, subtotal - discountValue);
+    return Math.max(0, taxable + taxable * (Math.max(0, inv.taxRate) / 100));
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="scanline rounded-lg border border-zinc-800 bg-zinc-900 p-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <Receipt className="h-5 w-5 text-accent" />
-              <h2 className="font-mono text-xl font-bold tracking-tight text-zinc-100">Invoice Generator</h2>
-            </div>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
-              Buat invoice profesional dari quote tersimpan, cek preview realtime, lalu export PDF dengan satu klik.
+    <>
+      <section className="clause">
+        <span className="clause-no">Pasal 3</span>
+        <div className="clause-body">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "baseline", justifyContent: "space-between" }}>
+            <h1 className="page-title">Invoice</h1>
+            <p className="mono" style={{ fontSize: "0.9375rem" }}>
+              Nomor berikutnya: <span style={{ color: "var(--seal)", fontWeight: 600 }}>{nextInvoiceNumber(invoiceCounter)}</span>
             </p>
           </div>
-          <div className="rounded border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-400">
-            Nomor berikutnya: <span className="text-accent">{nextInvoiceNumber(invoiceCounter)}</span>
+          <p className="lede">Terbitkan invoice dari quote tersimpan, periksa pratinjau, lalu ekspor PDF.</p>
+        </div>
+      </section>
+
+      <section className="clause">
+        <span className="clause-no">Pasal 3.1</span>
+        <div className="clause-body">
+          <h2 className="clause-title">Sumber quote</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "flex-end" }}>
+            <div style={{ flex: "1 1 16rem" }}>
+              <label className="label" htmlFor="quote-src">Pilih quote untuk mengisi item, diskon, dan pajak ({quotes.length} tersimpan)</label>
+              <select id="quote-src" className="select" value={draft.quoteId} onChange={(e) => handleQuoteChange(e.target.value)}>
+                <option value="">Invoice manual</option>
+                {quotes.map((quote) => (
+                  <option key={quote.id} value={quote.id}>
+                    {quote.name} · {quote.items.length} item
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="button" onClick={() => setDraft(blankDraft(invoiceCounter))} className="btn">
+              Kosongkan draf
+            </button>
+          </div>
+          {selectedQuote ? (
+            <div className="note note-seal">
+              Memakai quote: <strong>{selectedQuote.name}</strong>
+            </div>
+          ) : (
+            <div className="note">
+              {quotes.length > 0
+                ? "Belum ada quote dipilih. Isi invoice secara manual atau pilih quote tersimpan."
+                : "Belum ada quote tersimpan. Invoice manual tetap bisa dibuat, item ditambahkan sendiri."}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="clause">
+        <span className="clause-no">Pasal 3.2</span>
+        <div className="clause-body">
+          <h2 className="clause-title">Pihak kedua (klien)</h2>
+          <div className="grid-fields">
+            <div>
+              <label className="label" htmlFor="c-name">Nama klien</label>
+              <input id="c-name" className="field" value={draft.clientName} onChange={(e) => setDraft((cur) => ({ ...cur, clientName: e.target.value }))} />
+            </div>
+            <div>
+              <label className="label" htmlFor="c-co">Nama perusahaan</label>
+              <input id="c-co" className="field" value={draft.clientCompany} onChange={(e) => setDraft((cur) => ({ ...cur, clientCompany: e.target.value }))} />
+            </div>
+          </div>
+          <div>
+            <label className="label" htmlFor="c-addr">Alamat klien</label>
+            <textarea id="c-addr" className="field" rows={3} value={draft.clientAddress} onChange={(e) => setDraft((cur) => ({ ...cur, clientAddress: e.target.value }))} />
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="space-y-5">
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-mono text-sm font-bold text-zinc-200">Sumber Quote</h2>
-                <p className="text-xs text-zinc-500">Pilih quote untuk auto-populate item, diskon, dan pajak.</p>
-              </div>
-              <div className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 font-mono text-[11px] text-zinc-500">
-                {quotes.length} quote
-              </div>
-            </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-              <div className="relative">
-                <select
-                  value={draft.quoteId}
-                  onChange={(e) => handleQuoteChange(e.target.value)}
-                  className="w-full appearance-none rounded border border-zinc-700 bg-zinc-950 px-3 py-2 pr-10 font-mono text-sm text-zinc-200 outline-none transition focus:border-accent"
-                >
-                  <option value="">Invoice manual / pilih quote</option>
-                  {quotes.map((quote) => (
-                    <option key={quote.id} value={quote.id}>
-                      {quote.name} — {quote.items.length} item
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-              </div>
-              <button
-                type="button"
-                onClick={() => setDraft(blankDraft(invoiceCounter))}
-                className="rounded border border-zinc-700 px-3 py-2 font-mono text-xs font-bold text-zinc-300 transition hover:border-accent/60 hover:text-white"
-              >
-                Reset Draft
-              </button>
-            </div>
-            {selectedQuote ? (
-              <div className="mt-3 rounded border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-emerald-200">
-                Memakai quote: <span className="font-mono font-bold">{selectedQuote.name}</span>
-              </div>
-            ) : (
-              <div className="mt-3 rounded border border-dashed border-zinc-800 bg-zinc-950/40 p-3 text-xs text-zinc-500">
-                {quotes.length > 0
-                  ? "Belum ada quote dipilih. Anda bisa isi invoice secara manual atau pilih quote tersimpan di atas."
-                  : "Belum ada quote tersimpan. Invoice manual tetap bisa dibuat, namun item perlu ditambahkan sendiri."}
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <h2 className="font-mono text-sm font-bold text-zinc-200">Detail Klien</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <input
-                value={draft.clientName}
-                onChange={(e) => setDraft((cur) => ({ ...cur, clientName: e.target.value }))}
-                placeholder="Nama klien"
-                className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent"
-              />
-              <input
-                value={draft.clientCompany}
-                onChange={(e) => setDraft((cur) => ({ ...cur, clientCompany: e.target.value }))}
-                placeholder="Nama perusahaan"
-                className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent"
-              />
-              <textarea
-                value={draft.clientAddress}
-                onChange={(e) => setDraft((cur) => ({ ...cur, clientAddress: e.target.value }))}
-                placeholder="Alamat klien"
-                rows={3}
-                className="sm:col-span-2 rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent"
-              />
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-mono text-sm font-bold text-zinc-200">Item Invoice</h2>
-              <button
-                type="button"
-                onClick={addItem}
-                className="flex items-center gap-2 rounded bg-accent px-3 py-2 font-mono text-xs font-bold text-black transition hover:bg-accent-light"
-              >
-                <Plus className="h-4 w-4" /> Tambah Item
-              </button>
-            </div>
-
-            <div className="mt-3 space-y-3">
-              {draft.items.length === 0 ? (
-                <div className="rounded border border-dashed border-zinc-800 bg-zinc-950/40 p-5 text-sm text-zinc-500">
-                  Belum ada item. Pilih quote tersimpan atau tambahkan item manual.
-                </div>
-              ) : (
-                draft.items.map((item, index) => (
-                  <div key={`${item.serviceId}-${index}`} className="rounded border border-zinc-800 bg-zinc-950/60 p-3">
-                    <div className="grid gap-2 md:grid-cols-[1.6fr_0.5fr_0.7fr_auto] md:items-end">
-                      <div>
-                        <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">Nama item</label>
-                        <input
-                          value={item.serviceName}
-                          onChange={(e) => updateItem(index, { serviceName: e.target.value })}
-                          className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none transition focus:border-accent"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">Qty</label>
-                        <input
-                          type="number"
-                          min={0}
-                          value={item.qty}
-                          onChange={(e) => updateItem(index, { qty: Number(e.target.value) || 0 })}
-                          className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none transition focus:border-accent"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">Harga / unit</label>
-                        <input
-                          type="number"
-                          min={0}
-                          value={item.unitPrice}
-                          onChange={(e) => updateItem(index, { unitPrice: Number(e.target.value) || 0 })}
-                          className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none transition focus:border-accent"
-                        />
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="text-right font-mono text-xs text-zinc-500">
-                          <div>Total</div>
-                          <div className="text-sm text-accent">{f(item.qty * item.unitPrice)}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeItem(index)}
-                          className="rounded border border-zinc-700 p-2 text-zinc-500 transition hover:border-red-500/50 hover:text-red-400"
-                          aria-label={`Hapus item ${item.serviceName}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
+      <section className="clause">
+        <span className="clause-no">Pasal 3.3</span>
+        <div className="clause-body">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "space-between" }}>
+            <h2 className="clause-title">Rincian item</h2>
+            <button type="button" onClick={addItem} className="btn">
+              <Plus size={18} /> Tambah item
+            </button>
+          </div>
+          {draft.items.length === 0 ? (
+            <div className="note">Belum ada item. Pilih quote tersimpan atau tambahkan item manual.</div>
+          ) : (
+            <div style={{ display: "grid", gap: "1.5rem" }}>
+              {draft.items.map((item, index) => (
+                <div key={`${item.serviceId}-${index}`} style={{ display: "grid", gap: "1rem", paddingTop: "1.25rem", borderTop: "1px solid var(--rule-soft)" }}>
+                  <div>
+                    <label className="label" htmlFor={`i-name-${index}`}>Item {String(index + 1).padStart(2, "0")}</label>
+                    <input id={`i-name-${index}`} className="field" value={item.serviceName} onChange={(e) => updateItem(index, { serviceName: e.target.value })} />
                   </div>
-                ))
-              )}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "flex-end" }}>
+                    <div style={{ flex: "0 1 6rem" }}>
+                      <label className="label" htmlFor={`i-qty-${index}`}>Jumlah</label>
+                      <input id={`i-qty-${index}`} className="field" type="number" min={0} value={item.qty} onChange={(e) => updateItem(index, { qty: Number(e.target.value) || 0 })} />
+                    </div>
+                    <div style={{ flex: "1 1 9rem" }}>
+                      <label className="label" htmlFor={`i-price-${index}`}>Harga per unit (Rp)</label>
+                      <input id={`i-price-${index}`} className="field" type="number" min={0} value={item.unitPrice} onChange={(e) => updateItem(index, { unitPrice: Number(e.target.value) || 0 })} />
+                    </div>
+                    <div style={{ flex: "1 1 9rem", textAlign: "right" }}>
+                      <span className="label">Jumlah harga</span>
+                      <span className="price" style={{ fontWeight: 600, display: "block", minHeight: 44, lineHeight: "44px" }}>{f(item.qty * item.unitPrice)}</span>
+                    </div>
+                    <button type="button" onClick={() => removeItem(index)} className="btn btn-icon btn-danger" aria-label={`Hapus item ${item.serviceName}`}>
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
-          </section>
-
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <h2 className="font-mono text-sm font-bold text-zinc-200">Diskon, Pajak, dan Jatuh Tempo</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div>
-                <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">Diskon</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.discount}
-                  onChange={(e) => setDraft((cur) => ({ ...cur, discount: Number(e.target.value) || 0 }))}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none transition focus:border-accent"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">Tipe Diskon</label>
-                <select
-                  value={draft.discountType}
-                  onChange={(e) => setDraft((cur) => ({ ...cur, discountType: e.target.value as "%" | "fixed" }))}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none transition focus:border-accent"
-                >
-                  <option value="%">Persen (%)</option>
-                  <option value="fixed">Nominal</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">Pajak (%)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.taxRate}
-                  onChange={(e) => setDraft((cur) => ({ ...cur, taxRate: Number(e.target.value) || 0 }))}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none transition focus:border-accent"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-500">Due Date</label>
-                <input
-                  type="date"
-                  value={draft.dueDate}
-                  onChange={(e) => setDraft((cur) => ({ ...cur, dueDate: e.target.value }))}
-                  className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none transition focus:border-accent"
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <h2 className="font-mono text-sm font-bold text-zinc-200">Payment Details</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <input
-                value={draft.bankName}
-                onChange={(e) => setDraft((cur) => ({ ...cur, bankName: e.target.value }))}
-                placeholder="Nama bank"
-                className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent"
-              />
-              <input
-                value={draft.bankAccount}
-                onChange={(e) => setDraft((cur) => ({ ...cur, bankAccount: e.target.value }))}
-                placeholder="Nomor rekening"
-                className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent"
-              />
-              <input
-                value={draft.bankHolder}
-                onChange={(e) => setDraft((cur) => ({ ...cur, bankHolder: e.target.value }))}
-                placeholder="Nama pemilik rekening"
-                className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent"
-              />
-              <input
-                value={draft.ewallets}
-                onChange={(e) => setDraft((cur) => ({ ...cur, ewallets: e.target.value }))}
-                placeholder="E-wallets (OVO, DANA, GoPay, dll.)"
-                className="rounded border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent"
-              />
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-mono text-sm font-bold text-zinc-200">Aksi Invoice</h2>
-                <p className="text-xs text-zinc-500">Simpan invoice ke daftar, lalu export PDF siap kirim.</p>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={saveInvoice}
-                  disabled={!canSave}
-                  className="rounded bg-accent px-4 py-2 font-mono text-xs font-bold text-black transition hover:bg-accent-light disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Simpan Invoice
-                </button>
-                <button
-                  type="button"
-                  onClick={exportPdf}
-                  disabled={!canSave}
-                  className="flex items-center gap-2 rounded border border-zinc-700 px-4 py-2 font-mono text-xs font-bold text-zinc-200 transition hover:border-accent/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <FileDown className="h-4 w-4" /> Export PDF
-                </button>
-              </div>
-            </div>
-            {!canSave && (
-              <p className="mt-3 rounded border border-dashed border-zinc-800 bg-zinc-950/40 p-3 text-xs text-zinc-500">
-                Isi minimal nama klien dan satu item invoice untuk menyimpan atau export.
-              </p>
-            )}
-          </section>
+          )}
         </div>
+      </section>
 
-        <div className="space-y-5">
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-mono text-sm font-bold text-zinc-200">Preview Invoice</h2>
-                <p className="text-xs text-zinc-500">Tampilan final yang akan masuk ke PDF.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCollapsedPreview((v) => !v)}
-                className="flex items-center gap-1 rounded border border-zinc-700 px-2 py-1 font-mono text-[11px] text-zinc-400 transition hover:border-accent/60 hover:text-zinc-100"
-              >
-                {collapsedPreview ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                {collapsedPreview ? "Buka" : "Tutup"}
-              </button>
+      <section className="clause">
+        <span className="clause-no">Pasal 3.4</span>
+        <div className="clause-body">
+          <h2 className="clause-title">Diskon, pajak, dan jatuh tempo</h2>
+          <div className="grid-fields">
+            <div>
+              <label className="label" htmlFor="d-val">Diskon</label>
+              <input id="d-val" className="field" type="number" min={0} value={draft.discount} onChange={(e) => setDraft((cur) => ({ ...cur, discount: Number(e.target.value) || 0 }))} />
             </div>
+            <div>
+              <label className="label" htmlFor="d-type">Jenis diskon</label>
+              <select id="d-type" className="select" value={draft.discountType} onChange={(e) => setDraft((cur) => ({ ...cur, discountType: e.target.value as "%" | "fixed" }))}>
+                <option value="%">Persen (%)</option>
+                <option value="fixed">Nominal</option>
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="d-tax">Pajak (%)</label>
+              <input id="d-tax" className="field" type="number" min={0} value={draft.taxRate} onChange={(e) => setDraft((cur) => ({ ...cur, taxRate: Number(e.target.value) || 0 }))} />
+            </div>
+            <div>
+              <label className="label" htmlFor="d-due">Jatuh tempo</label>
+              <input id="d-due" className="field" type="date" value={draft.dueDate} onChange={(e) => setDraft((cur) => ({ ...cur, dueDate: e.target.value }))} />
+            </div>
+          </div>
+        </div>
+      </section>
 
-            {!collapsedPreview && (
-              <div className="mt-4 overflow-hidden rounded border border-zinc-800 bg-zinc-950 p-4">
-                <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-3">
-                  <div>
-                    <div className="h-1.5 w-16 bg-accent" />
-                    <h3 className="mt-3 font-mono text-lg font-bold text-zinc-100">
-                      {profile.name || "Nama Bisnis Anda"}
-                    </h3>
-                    <p className="mt-1 text-xs text-zinc-500">{profile.title || "Tulis deskripsi singkat profil Anda"}</p>
-                  </div>
-                  <div className="text-right font-mono text-xs text-zinc-500">
-                    <div>No. Invoice</div>
-                    <div className="text-sm font-bold text-accent">{previewInvoice.number}</div>
-                  </div>
+      <section className="clause">
+        <span className="clause-no">Pasal 3.5</span>
+        <div className="clause-body">
+          <h2 className="clause-title">Rekening pembayaran</h2>
+          <div className="grid-fields">
+            <div>
+              <label className="label" htmlFor="b-name">Nama bank</label>
+              <input id="b-name" className="field" value={draft.bankName} onChange={(e) => setDraft((cur) => ({ ...cur, bankName: e.target.value }))} />
+            </div>
+            <div>
+              <label className="label" htmlFor="b-acc">Nomor rekening</label>
+              <input id="b-acc" className="field" inputMode="numeric" value={draft.bankAccount} onChange={(e) => setDraft((cur) => ({ ...cur, bankAccount: e.target.value }))} />
+            </div>
+            <div>
+              <label className="label" htmlFor="b-holder">Nama pemilik rekening</label>
+              <input id="b-holder" className="field" value={draft.bankHolder} onChange={(e) => setDraft((cur) => ({ ...cur, bankHolder: e.target.value }))} />
+            </div>
+            <div>
+              <label className="label" htmlFor="b-ew">E-wallet (OVO, DANA, GoPay)</label>
+              <input id="b-ew" className="field" value={draft.ewallets} onChange={(e) => setDraft((cur) => ({ ...cur, ewallets: e.target.value }))} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="clause">
+        <span className="clause-no">Pasal 4</span>
+        <div className="clause-body">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "space-between" }}>
+            <h2 className="clause-title">Pratinjau dokumen</h2>
+            <button type="button" onClick={() => setCollapsedPreview((v) => !v)} aria-expanded={!collapsedPreview} className="btn">
+              {collapsedPreview ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
+              {collapsedPreview ? "Buka" : "Tutup"}
+            </button>
+          </div>
+
+          {!collapsedPreview && (
+            <div className="page-preview">
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "1rem", borderBottom: "2px solid var(--ink)", paddingBottom: "1rem" }}>
+                <div>
+                  <p className="clause-title">{profile.name || "Nama bisnis Anda"}</p>
+                  <p style={{ color: "var(--muted)" }}>{profile.title || "Isi profil di halaman Tarif"}</p>
                 </div>
-
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Bill To</div>
-                    <div className="mt-2 font-mono text-sm text-zinc-100">{draft.clientName || "Nama klien"}</div>
-                    <div className="font-mono text-xs text-zinc-500">{draft.clientCompany || "Nama perusahaan"}</div>
-                    <div className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-400">{draft.clientAddress || "Alamat klien"}</div>
-                  </div>
-                  <div className="sm:text-right">
-                    <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Detail</div>
-                    <div className="mt-2 space-y-1 font-mono text-xs text-zinc-400">
-                      <div>Quote: {selectedQuote?.name || "Manual invoice"}</div>
-                      <div>Due date: {fmtDate(draft.dueDate)}</div>
-                      <div>Status: {statusLabel[draft.status]}</div>
-                      <div>Invoice date: {fmtDate(toISODate(new Date(draft.createdAt)))}</div>
-                    </div>
-                  </div>
+                <div style={{ textAlign: "right" }}>
+                  <p className="label" style={{ marginBottom: 0 }}>No. invoice</p>
+                  <p className="mono" style={{ color: "var(--seal)", fontWeight: 600 }}>{previewInvoice.number}</p>
                 </div>
+              </div>
 
-                <div className="mt-4 overflow-hidden border border-zinc-800">
-                  <div className="grid grid-cols-[1.6fr_0.35fr_0.5fr_0.65fr] gap-2 border-b border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-                    <div>Item</div>
-                    <div className="text-right">Qty</div>
-                    <div className="text-right">Harga</div>
-                    <div className="text-right">Jumlah</div>
-                  </div>
-                  <div className="divide-y divide-zinc-800">
+              <div className="grid-fields">
+                <div>
+                  <p className="label">Ditagihkan kepada</p>
+                  <p style={{ fontWeight: 600 }}>{draft.clientName || "Nama klien"}</p>
+                  <p style={{ color: "var(--muted)" }}>{draft.clientCompany || "Nama perusahaan"}</p>
+                  <p style={{ whiteSpace: "pre-wrap" }}>{draft.clientAddress || "Alamat klien"}</p>
+                </div>
+                <div className="mono" style={{ fontSize: "0.9375rem", lineHeight: 1.7 }}>
+                  <div>Quote: {selectedQuote?.name || "Invoice manual"}</div>
+                  <div>Jatuh tempo: {fmtDate(draft.dueDate)}</div>
+                  <div>Status: {statusLabel[draft.status]}</div>
+                  <div>Tanggal: {fmtDate(toISODate(new Date(draft.createdAt)))}</div>
+                </div>
+              </div>
+
+              <div style={{ overflowX: "auto" }}>
+                <table className="ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Item</th>
+                      <th scope="col" className="num">Jml</th>
+                      <th scope="col" className="num">Harga</th>
+                      <th scope="col" className="num">Jumlah</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {draft.items.length === 0 ? (
-                      <div className="px-3 py-4 text-sm text-zinc-500">Belum ada item.</div>
+                      <tr><td colSpan={4} style={{ color: "var(--muted)" }}>Belum ada item.</td></tr>
                     ) : (
-                      draft.items.map((item) => (
-                        <div key={`${item.serviceId}-${item.serviceName}`} className="grid grid-cols-[1.6fr_0.35fr_0.5fr_0.65fr] gap-2 px-3 py-3 text-sm">
-                          <div>
-                            <div className="font-mono text-zinc-100">{item.serviceName}</div>
-                            <div className="text-xs text-zinc-500">{item.serviceId === "manual" ? "Manual item" : item.serviceId}</div>
-                          </div>
-                          <div className="text-right font-mono text-zinc-300">{item.qty}</div>
-                          <div className="text-right font-mono text-zinc-300">{f(item.unitPrice)}</div>
-                          <div className="text-right font-mono text-zinc-100">{f(item.qty * item.unitPrice)}</div>
-                        </div>
+                      draft.items.map((item, index) => (
+                        <tr key={`${item.serviceId}-${index}`}>
+                          <td>{item.serviceName}</td>
+                          <td className="num price">{item.qty}</td>
+                          <td className="num price">{f(item.unitPrice)}</td>
+                          <td className="num price">{f(item.qty * item.unitPrice)}</td>
+                        </tr>
                       ))
                     )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="grid-fields" style={{ alignItems: "start" }}>
+                <div>
+                  <p className="label">Pembayaran</p>
+                  <div style={{ lineHeight: 1.7 }}>
+                    <div>Bank: {draft.bankName || "-"}</div>
+                    <div>Rekening: {draft.bankAccount || "-"}</div>
+                    <div>Atas nama: {draft.bankHolder || "-"}</div>
+                    <div>E-wallet: {draft.ewallets || "-"}</div>
                   </div>
                 </div>
-
-                <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_16rem]">
-                  <div className="rounded border border-zinc-800 bg-zinc-900/60 p-3 text-xs leading-6 text-zinc-400">
-                    <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">Payment details</div>
-                    <div className="mt-2 space-y-1">
-                      <div>Bank: {draft.bankName || "-"}</div>
-                      <div>Account: {draft.bankAccount || "-"}</div>
-                      <div>Holder: {draft.bankHolder || "-"}</div>
-                      <div>E-wallets: {draft.ewallets || "-"}</div>
-                    </div>
-                  </div>
-                  <div className="space-y-2 rounded border border-zinc-800 bg-zinc-900/60 p-3 font-mono text-xs">
-                    <div className="flex items-center justify-between text-zinc-500"><span>Subtotal</span><span>{f(numbers.subtotal)}</span></div>
-                    <div className="flex items-center justify-between text-zinc-500"><span>Diskon</span><span>{f(numbers.discountValue)}</span></div>
-                    <div className="flex items-center justify-between text-zinc-500"><span>Pajak</span><span>{f(numbers.taxValue)}</span></div>
-                    <div className="mt-2 flex items-center justify-between border-t border-zinc-800 pt-2 text-sm font-bold text-accent"><span>Total</span><span>{f(numbers.total)}</span></div>
-                  </div>
+                <div className="recap" style={{ width: "100%" }}>
+                  <div className="recap-line"><span>Subtotal</span><span className="price">{f(numbers.subtotal)}</span></div>
+                  <div className="recap-line"><span>Diskon</span><span className="price">{f(numbers.discountValue)}</span></div>
+                  <div className="recap-line"><span>Pajak</span><span className="price">{f(numbers.taxValue)}</span></div>
+                  <div className="recap-total"><span>Total</span><span className="price">{f(numbers.total)}</span></div>
                 </div>
               </div>
-            )}
-          </section>
-
-          <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-mono text-sm font-bold text-zinc-200">Saved Invoices</h2>
-                <p className="text-xs text-zinc-500">Klik status untuk toggle draft → sent → paid.</p>
-              </div>
-              <div className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 font-mono text-[11px] text-zinc-500">{invoices.length} tersimpan</div>
             </div>
+          )}
 
-            <div className="mt-3 space-y-3">
-              {invoices.length === 0 ? (
-                <div className="rounded border border-dashed border-zinc-800 bg-zinc-950/40 p-5 text-sm text-zinc-500">
-                  Belum ada invoice tersimpan. Simpan draft pertama Anda untuk muncul di sini.
-                </div>
-              ) : (
-                invoices
-                  .slice()
-                  .reverse()
-                  .map((invoice) => (
-                    <div key={invoice.id} className="rounded border border-zinc-800 bg-zinc-950/60 p-3">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <div className="font-mono text-sm font-bold text-zinc-100">{invoice.number}</div>
-                            <button
-                              type="button"
-                              onClick={() => toggleStatus(invoice)}
-                              className={`rounded-full border px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition ${statusTone[invoice.status]}`}
-                            >
-                              {statusLabel[invoice.status]}
-                            </button>
-                          </div>
-                          <div className="mt-1 truncate text-sm text-zinc-300">{invoice.clientName || "Nama klien"}</div>
-                          <div className="mt-1 text-xs text-zinc-500">
-                            {invoice.clientCompany || "-"} · Jatuh tempo {fmtDate(invoice.dueDate)}
-                          </div>
-                          <div className="mt-2 text-xs text-zinc-500">
-                            Total: <span className="font-mono text-accent">{(() => {
-                              const subtotal = invoice.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
-                              const discountValue =
-                                invoice.discountType === "%"
-                                  ? subtotal * (Math.max(0, invoice.discount) / 100)
-                                  : Math.min(Math.max(0, invoice.discount), subtotal);
-                              const taxable = Math.max(0, subtotal - discountValue);
-                              const taxValue = taxable * (Math.max(0, invoice.taxRate) / 100);
-                              return f(Math.max(0, taxable + taxValue));
-                            })()}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 self-start">
-                          <button
-                            type="button"
-                            onClick={() => setDraft({
-                              quoteId: invoice.quoteId,
-                              clientName: invoice.clientName,
-                              clientCompany: invoice.clientCompany,
-                              clientAddress: invoice.clientAddress,
-                              dueDate: invoice.dueDate,
-                              bankName: invoice.bankName,
-                              bankAccount: invoice.bankAccount,
-                              bankHolder: invoice.bankHolder,
-                              ewallets: invoice.ewallets,
-                              discount: invoice.discount,
-                              discountType: invoice.discountType,
-                              taxRate: invoice.taxRate,
-                              items: invoice.items.map((item) => ({ ...item })),
-                              createdAt: invoice.createdAt,
-                              status: invoice.status,
-                              draftNumber: invoice.number,
-                            })}
-                            className="rounded border border-zinc-700 px-3 py-2 font-mono text-xs text-zinc-300 transition hover:border-accent/60 hover:text-white"
-                          >
-                            Buka
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removeInvoice(invoice.id)}
-                            className="rounded border border-zinc-700 p-2 text-zinc-500 transition hover:border-red-500/50 hover:text-red-400"
-                            aria-label={`Hapus invoice ${invoice.number}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-              )}
-            </div>
-          </section>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", justifyContent: "flex-end" }}>
+            <button type="button" onClick={exportPdf} disabled={!canSave} className="btn">
+              <FileDown size={18} /> Ekspor PDF
+            </button>
+            <button type="button" onClick={saveInvoice} disabled={!canSave} className="btn btn-seal">
+              Setuju & simpan invoice
+            </button>
+          </div>
+          {!canSave && (
+            <p className="note">Isi nama klien dan minimal satu item untuk menyimpan atau mengekspor.</p>
+          )}
         </div>
-      </div>
-    </div>
+      </section>
+
+      <section className="clause">
+        <span className="clause-no">Pasal 5</span>
+        <div className="clause-body" style={{ gap: "0.75rem" }}>
+          <div>
+            <h2 className="clause-title">Invoice tersimpan</h2>
+            <p style={{ color: "var(--muted)" }}>{invoices.length} tersimpan. Ketuk status untuk berganti: draf, terkirim, lunas.</p>
+          </div>
+          {invoices.length === 0 ? (
+            <div className="note">Belum ada invoice tersimpan. Simpan draf pertama Anda untuk muncul di sini.</div>
+          ) : (
+            <div>
+              {invoices
+                .slice()
+                .reverse()
+                .map((invoice) => (
+                  <div key={invoice.id} className="row" style={{ gridTemplateColumns: "1fr", rowGap: "0.75rem", padding: "1.1rem 0" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center", justifyContent: "space-between" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
+                        <span className="mono" style={{ fontWeight: 600 }}>{invoice.number}</span>
+                        <button type="button" onClick={() => toggleStatus(invoice)} className={`status ${statusTone[invoice.status]}`}>
+                          {statusLabel[invoice.status]}
+                        </button>
+                      </div>
+                      <span className="price" style={{ fontWeight: 600 }}>{f(invoiceTotal(invoice))}</span>
+                    </div>
+                    <p style={{ color: "var(--muted)" }}>
+                      {invoice.clientName || "Nama klien"}
+                      {invoice.clientCompany ? `, ${invoice.clientCompany}` : ""} · Jatuh tempo {fmtDate(invoice.dueDate)}
+                    </p>
+                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                      <button
+                        type="button"
+                        onClick={() => setDraft({
+                          quoteId: invoice.quoteId,
+                          clientName: invoice.clientName,
+                          clientCompany: invoice.clientCompany,
+                          clientAddress: invoice.clientAddress,
+                          dueDate: invoice.dueDate,
+                          bankName: invoice.bankName,
+                          bankAccount: invoice.bankAccount,
+                          bankHolder: invoice.bankHolder,
+                          ewallets: invoice.ewallets,
+                          discount: invoice.discount,
+                          discountType: invoice.discountType,
+                          taxRate: invoice.taxRate,
+                          items: invoice.items.map((item) => ({ ...item })),
+                          createdAt: invoice.createdAt,
+                          status: invoice.status,
+                          draftNumber: invoice.number,
+                        })}
+                        className="btn"
+                      >
+                        Buka
+                      </button>
+                      <button type="button" onClick={() => removeInvoice(invoice.id)} className="btn btn-icon btn-danger" aria-label={`Hapus invoice ${invoice.number}`}>
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
   );
 }

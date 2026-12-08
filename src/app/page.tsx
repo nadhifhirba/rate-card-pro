@@ -1,134 +1,83 @@
-"use client";
-
 import Link from "next/link";
-import { Calculator, FileText, LayoutDashboard, ArrowRight } from "@/components/icons";
+import { ArrowRight } from "@/components/icons";
 
-const tools = [
+const clauses = [
   {
     href: "/builder",
-    icon: LayoutDashboard,
-    number: "01",
-    title: "Rate Card Builder",
-    desc: "Atur kartu harga layanan Anda dengan visibilitas per item. Tampilkan atau sembunyikan harga sesuai kebutuhan klien.",
+    no: "Pasal 1",
+    title: "Kartu Tarif",
+    desc: "Daftar layanan dan harga Anda. Sembunyikan harga yang dibahas per klien.",
   },
   {
     href: "/calculator",
-    icon: Calculator,
-    number: "02",
+    no: "Pasal 2",
     title: "Kalkulator Proyek",
-    desc: "Pilih layanan, atur quantity, tambah diskon & pajak. Generate quote otomatis dengan kalkulasi real-time.",
+    desc: "Pilih layanan, atur jumlah, tambah diskon dan PPN. Total langsung terhitung.",
   },
   {
     href: "/invoice",
-    icon: FileText,
-    number: "03",
-    title: "Invoice Generator",
-    desc: "Generate invoice profesional dari quote. Export sebagai PDF atau kirim langsung ke WhatsApp klien.",
+    no: "Pasal 3",
+    title: "Invoice",
+    desc: "Ubah quote jadi invoice, ekspor PDF, lalu kirim ke klien.",
   },
 ];
 
 export default function Home() {
   return (
-    <div className="space-y-28">
-      {/* ═══ HERO ═══ */}
-      <section className="relative">
-        {/* Ambient glow */}
-        <div className="hero-glow left-0 top-0 h-96 w-96" style={{ background: "var(--gold)" }} />
-
-        <div className="rise relative z-10 max-w-3xl space-y-8">
-          <div className="gold-rule" />
-          
-          <p className="t-eyebrow text-[#C8A96E]">
-            Editorial Freelancer Pricing
+    <>
+      <section className="hero">
+        <div style={{ display: "grid", gap: "1.75rem" }}>
+          <h1 className="title">
+            <span className="line-mask">
+              <span className="line-rise">Perjanjian</span>
+            </span>
+            <span className="line-mask">
+              <span className="line-rise d2" style={{ color: "var(--seal)" }}>
+                Tarif
+              </span>
+            </span>
+          </h1>
+          <p className="lede fade-in">
+            Harga ditulis jelas sebelum kerja dimulai, dalam satu dokumen bernomor pasal.
           </p>
-
-          <h2 className="display-number">
-            Your work,{" "}
-            <em>priced</em>{" "}
-            right.
-          </h2>
-
-          <p className="t-lede max-w-lg text-[#7A7568] font-medium">
-            Tools pricing lengkap untuk freelancer Indonesia. Buat rate card profesional,
-            hitung proyek dengan kalkulator presisi, dan generate invoice siap kirim — 
-            semua dari satu dashboard.
-          </p>
-
-          <div className="flex flex-wrap gap-3 pt-4">
-            <Link href="/builder" className="btn-editorial">
-              <LayoutDashboard size={16} />
-              Mulai dengan Builder
-              <ArrowRight size={16} />
-            </Link>
-            <Link href="/calculator" className="btn-editorial btn-editorial-secondary">
-              <Calculator size={16} />
-              Kalkulator
+          <div className="fade-in">
+            <Link href="/builder" className="btn btn-seal">
+              Setuju, mulai dari Pasal 1 <ArrowRight size={18} />
             </Link>
           </div>
         </div>
-      </section>
 
-      {/* ═══ TOOL GRID ═══ */}
-      <section>
-        <div className="mb-8 flex items-center gap-4">
-          <div className="gold-rule-vertical" />
-          <span className="text-xs font-semibold uppercase tracking-[0.25em] text-[#7A7568]">
-            Tools
-          </span>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          {tools.map((tool) => {
-            const Icon = tool.icon;
-            return (
-              <Link key={tool.href} href={tool.href} className="tool-card group flex flex-col gap-5">
-                <div className="flex items-start justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center border border-[#2A2724] text-[#C8A96E] transition-colors group-hover:border-[#C8A96E] group-hover:bg-[#C8A96E]/10">
-                    <Icon size={18} />
-                  </div>
-                  <span className="tool-number">{tool.number}</span>
-                </div>
-
-                <div className="space-y-2">
-                  <h3
-                    className="text-lg font-bold text-[#F0EBE0]"
-                    style={{ fontFamily: "var(--font-playfair)" }}
-                  >
-                    {tool.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-[#7A7568] line-clamp-3">
-                    {tool.desc}
-                  </p>
-                </div>
-
-                <div className="mt-auto flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#7A7568] transition-colors group-hover:text-[#C8A96E]">
-                  <span>Explore</span>
-                  <ArrowRight size={12} />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ═══ BOTTOM: MANIFESTO ═══ */}
-      <section className="border-t border-[#2A2724] pt-16">
-        <div className="mx-auto max-w-2xl space-y-6">
-          <blockquote className="blockquote-large">
-            &ldquo;Know your worth.
-            <br />
-            Then add tax.&rdquo;
-          </blockquote>
-          <div className="flex items-center gap-3">
-            <div className="gold-rule" style={{ width: 40 }} />
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7A7568]">
-              Rate Card Pro Philosophy
+        <figure className="excerpt fade-in" style={{ margin: 0 }} aria-label="Contoh pasal">
+          <div className="clause" style={{ gridTemplateColumns: "1fr", padding: 0, border: 0, rowGap: "0.75rem" }}>
+            <span className="clause-no">Pasal 3.3</span>
+            <p className="clause-title">Rincian item</p>
+            <p>
+              Prototipe interaktif dan dokumentasi, <span className="price" style={{ fontWeight: 600 }}>Rp 4.500.000</span>,
+              dibayar separuh di muka dan sisanya setelah berkas akhir diserahkan.
             </p>
+            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "1rem" }}>
+              <div style={{ display: "flex", gap: "0.75rem" }}>
+                <div className="paraf paraf-signed" aria-hidden="true">RP</div>
+                <div className="paraf">Paraf</div>
+              </div>
+              <span className="stamp" aria-hidden="true">Setuju</span>
+            </div>
           </div>
-        </div>
+        </figure>
       </section>
 
-      <div className="h-8" />
-    </div>
+      <nav aria-label="Daftar pasal">
+        {clauses.map((c) => (
+          <Link key={c.href} href={c.href} className="clause-link">
+            <span className="clause-no" style={{ paddingTop: 0 }}>{c.no}</span>
+            <span>
+              <span className="clause-title" style={{ display: "block" }}>{c.title}</span>
+              <span style={{ display: "block", color: "var(--muted)", maxWidth: "40rem" }}>{c.desc}</span>
+            </span>
+            <span className="paraf" aria-hidden="true">Paraf</span>
+          </Link>
+        ))}
+      </nav>
+    </>
   );
 }
