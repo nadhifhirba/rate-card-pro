@@ -189,7 +189,7 @@ export default function InvoicePage() {
         ...cur.items,
         {
           serviceId: "manual",
-          serviceName: "Item Baru",
+          serviceName: "Item baru",
           qty: 1,
           unitPrice: 0,
         },
@@ -230,7 +230,7 @@ export default function InvoicePage() {
     const left = 14;
     const right = 14;
     const contentW = pageW - left - right;
-    const accent: [number, number, number] = [158, 27, 27];
+    const accent: [number, number, number] = [123, 30, 43];
     const muted: [number, number, number] = [120, 120, 130];
 
     const drawHeader = () => {
@@ -244,8 +244,8 @@ export default function InvoicePage() {
       doc.setTextColor(...muted);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.text(profile.name || "Rate Card Pro", left, 30);
-      doc.text(profile.title || "Invoice Generator", left, 35);
+      doc.text(profile.name || "Kontrak", left, 30);
+      doc.text(profile.title || "Freelancer", left, 35);
 
       doc.setTextColor(20, 20, 24);
       doc.setFont("helvetica", "bold");
@@ -298,7 +298,7 @@ export default function InvoicePage() {
 
     y = 48;
     y = pushLabelValue("DUE DATE", fmtDate(draft.dueDate), pageW / 2 + 8, y, 60) + 2;
-    y = pushLabelValue("QUOTE", selectedQuote?.name || "Manual invoice", pageW / 2 + 8, y, 60) + 2;
+    y = pushLabelValue("PENAWARAN", selectedQuote?.name || "Manual invoice", pageW / 2 + 8, y, 60) + 2;
     y = pushLabelValue("STATUS", statusLabel[draft.status], pageW / 2 + 8, y, 60) + 2;
 
     y = Math.max(y, 74);
@@ -425,17 +425,17 @@ export default function InvoicePage() {
               Nomor berikutnya: <span style={{ color: "var(--seal)", fontWeight: 600 }}>{nextInvoiceNumber(invoiceCounter)}</span>
             </p>
           </div>
-          <p className="lede">Terbitkan invoice dari quote tersimpan, periksa pratinjau, lalu ekspor PDF.</p>
+          <p className="lede">Terbitkan invoice dari penawaran tersimpan, periksa pratinjau, lalu ekspor PDF.</p>
         </div>
       </section>
 
       <section className="clause">
         <span className="clause-no">Pasal 3.1</span>
         <div className="clause-body">
-          <h2 className="clause-title">Sumber quote</h2>
+          <h2 className="clause-title">Sumber penawaran</h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "flex-end" }}>
             <div style={{ flex: "1 1 16rem" }}>
-              <label className="label" htmlFor="quote-src">Pilih quote untuk mengisi item, diskon, dan pajak ({quotes.length} tersimpan)</label>
+              <label className="label" htmlFor="quote-src">Pilih penawaran untuk mengisi item, diskon, dan pajak ({quotes.length} tersimpan)</label>
               <select id="quote-src" className="select" value={draft.quoteId} onChange={(e) => handleQuoteChange(e.target.value)}>
                 <option value="">Invoice manual</option>
                 {quotes.map((quote) => (
@@ -451,13 +451,13 @@ export default function InvoicePage() {
           </div>
           {selectedQuote ? (
             <div className="note note-seal">
-              Memakai quote: <strong>{selectedQuote.name}</strong>
+              Memakai penawaran: <strong>{selectedQuote.name}</strong>
             </div>
           ) : (
             <div className="note">
               {quotes.length > 0
-                ? "Belum ada quote dipilih. Isi invoice secara manual atau pilih quote tersimpan."
-                : "Belum ada quote tersimpan. Invoice manual tetap bisa dibuat, item ditambahkan sendiri."}
+                ? "Belum ada penawaran dipilih. Isi invoice secara manual atau pilih penawaran tersimpan."
+                : "Belum ada penawaran tersimpan. Invoice manual tetap bisa dibuat, item ditambahkan sendiri."}
             </div>
           )}
         </div>
@@ -466,15 +466,15 @@ export default function InvoicePage() {
       <section className="clause">
         <span className="clause-no">Pasal 3.2</span>
         <div className="clause-body">
-          <h2 className="clause-title">Pihak kedua (klien)</h2>
+          <h2 className="clause-title">Klien</h2>
           <div className="grid-fields">
             <div>
               <label className="label" htmlFor="c-name">Nama klien</label>
-              <input id="c-name" className="field" value={draft.clientName} onChange={(e) => setDraft((cur) => ({ ...cur, clientName: e.target.value }))} />
+              <input id="c-name" className="field" placeholder="mis. Raka Pratama" value={draft.clientName} onChange={(e) => setDraft((cur) => ({ ...cur, clientName: e.target.value }))} />
             </div>
             <div>
               <label className="label" htmlFor="c-co">Nama perusahaan</label>
-              <input id="c-co" className="field" value={draft.clientCompany} onChange={(e) => setDraft((cur) => ({ ...cur, clientCompany: e.target.value }))} />
+              <input id="c-co" className="field" placeholder="mis. PT Toko Anyar" value={draft.clientCompany} onChange={(e) => setDraft((cur) => ({ ...cur, clientCompany: e.target.value }))} />
             </div>
           </div>
           <div>
@@ -494,7 +494,7 @@ export default function InvoicePage() {
             </button>
           </div>
           {draft.items.length === 0 ? (
-            <div className="note">Belum ada item. Pilih quote tersimpan atau tambahkan item manual.</div>
+            <div className="note">Belum ada item. Pilih penawaran tersimpan atau tambahkan item manual.</div>
           ) : (
             <div style={{ display: "grid", gap: "1.5rem" }}>
               {draft.items.map((item, index) => (
@@ -562,11 +562,11 @@ export default function InvoicePage() {
           <div className="grid-fields">
             <div>
               <label className="label" htmlFor="b-name">Nama bank</label>
-              <input id="b-name" className="field" value={draft.bankName} onChange={(e) => setDraft((cur) => ({ ...cur, bankName: e.target.value }))} />
+              <input id="b-name" className="field" placeholder="mis. BCA" value={draft.bankName} onChange={(e) => setDraft((cur) => ({ ...cur, bankName: e.target.value }))} />
             </div>
             <div>
               <label className="label" htmlFor="b-acc">Nomor rekening</label>
-              <input id="b-acc" className="field" inputMode="numeric" value={draft.bankAccount} onChange={(e) => setDraft((cur) => ({ ...cur, bankAccount: e.target.value }))} />
+              <input id="b-acc" className="field" placeholder="mis. 8830214795" inputMode="numeric" value={draft.bankAccount} onChange={(e) => setDraft((cur) => ({ ...cur, bankAccount: e.target.value }))} />
             </div>
             <div>
               <label className="label" htmlFor="b-holder">Nama pemilik rekening</label>
@@ -612,7 +612,7 @@ export default function InvoicePage() {
                   <p style={{ whiteSpace: "pre-wrap" }}>{draft.clientAddress || "Alamat klien"}</p>
                 </div>
                 <div className="mono" style={{ fontSize: "0.9375rem", lineHeight: 1.7 }}>
-                  <div>Quote: {selectedQuote?.name || "Invoice manual"}</div>
+                  <div>Penawaran: {selectedQuote?.name || "Invoice manual"}</div>
                   <div>Jatuh tempo: {fmtDate(draft.dueDate)}</div>
                   <div>Status: {statusLabel[draft.status]}</div>
                   <div>Tanggal: {fmtDate(toISODate(new Date(draft.createdAt)))}</div>
@@ -671,7 +671,7 @@ export default function InvoicePage() {
               <FileDown size={18} /> Ekspor PDF
             </button>
             <button type="button" onClick={saveInvoice} disabled={!canSave} className="btn btn-seal">
-              Setuju & simpan invoice
+              Simpan invoice
             </button>
           </div>
           {!canSave && (

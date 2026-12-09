@@ -54,12 +54,13 @@ export default function CalculatorPage() {
       <section className="clause">
         <span className="clause-no">Pasal 2</span>
         <div className="clause-body">
-          <h1 className="page-title">Kalkulator Proyek</h1>
-          <p className="lede">Pilih layanan dari kartu tarif, atur jumlahnya, lalu simpan sebagai quote.</p>
+          <h1 className="page-title">Kalkulator Penawaran</h1>
+          <p className="lede">Pilih layanan dari kartu tarif, atur jumlahnya, lalu simpan sebagai penawaran.</p>
           <div>
-            <label className="label" htmlFor="quote-name">Nama proyek atau quote</label>
+            <label className="label" htmlFor="quote-name">Nama proyek atau penawaran</label>
             <input
               id="quote-name"
+              placeholder="mis. Redesain aplikasi Toko Anyar"
               className="field"
               value={quoteName}
               onChange={(e) => { setQuoteName(e.target.value); setSaved(false); }}
@@ -151,9 +152,9 @@ export default function CalculatorPage() {
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "flex-end" }}>
-              {!quoteName && <span style={{ color: "var(--muted)" }}>Beri nama quote untuk menyimpan.</span>}
+              {!quoteName && <span style={{ color: "var(--muted)" }}>Beri nama penawaran untuk menyimpan.</span>}
               <button type="button" onClick={handleSave} disabled={!quoteName || saved} className="btn btn-seal">
-                <Save size={18} /> {saved ? "Quote tersimpan" : "Setuju & simpan quote"}
+                <Save size={18} /> {saved ? "Penawaran tersimpan" : "Simpan penawaran"}
               </button>
             </div>
           </div>
@@ -161,14 +162,14 @@ export default function CalculatorPage() {
       )}
 
       {saved && items.length === 0 && (
-        <div className="note note-seal" role="status">Quote tersimpan. Lanjutkan ke Pasal 3 untuk menerbitkan invoice.</div>
+        <div className="note note-seal" role="status">Penawaran tersimpan. Lanjutkan ke Pasal 3 untuk menerbitkan invoice.</div>
       )}
 
       {quotes.length > 0 && (
         <section className="clause">
           <span className="clause-no">Pasal 2.3</span>
           <div className="clause-body" style={{ gap: "0.75rem" }}>
-            <h2 className="clause-title">Quote tersimpan</h2>
+            <h2 className="clause-title">Penawaran tersimpan</h2>
             <div>
               {quotes.map((q, i) => {
                 const total = q.items.reduce((s, it) => s + it.unitPrice * it.qty, 0);
@@ -183,7 +184,7 @@ export default function CalculatorPage() {
                       <p className="price" style={{ color: "var(--muted)" }}>{q.items.length} item · {formatIDR(after + tax)}</p>
                     </div>
                     <div className="row-actions" style={{ display: "flex" }}>
-                      <button type="button" onClick={() => removeQuote(q.id)} aria-label={`Hapus quote ${q.name}`} className="btn btn-icon btn-danger">
+                      <button type="button" onClick={() => removeQuote(q.id)} aria-label={`Hapus penawaran ${q.name}`} className="btn btn-icon btn-danger">
                         <Trash2 size={18} />
                       </button>
                     </div>

@@ -37,7 +37,7 @@ export default function BuilderPage() {
               <Plus size={18} /> Tambah layanan
             </button>
           </div>
-          <p className="lede">Layanan dan harga Anda. Hanya yang tampil muncul di kalkulator.</p>
+          <p className="lede">Layanan dan harga Anda. Hanya layanan yang tampil muncul di kalkulator.</p>
           {services.length === 0 && (
             <div className="note">
               Belum ada layanan. Tambahkan layanan pertama Anda untuk mengisi Pasal 1.
@@ -47,7 +47,7 @@ export default function BuilderPage() {
       </section>
 
       <section className="clause">
-        <span className="clause-no">Pihak 1</span>
+        <span className="clause-no">Pasal 1.1</span>
         <div className="clause-body">
           <h2 className="clause-title">Penyedia jasa</h2>
           {editProfile ? (
@@ -55,7 +55,7 @@ export default function BuilderPage() {
               <div className="grid-fields">
                 <div>
                   <label className="label" htmlFor="p-name">Nama</label>
-                  <input id="p-name" className="field" value={profile.name} onChange={(e) => updateProfile({ name: e.target.value })} />
+                  <input id="p-name" className="field" placeholder="mis. Dewi Kartika" value={profile.name} onChange={(e) => updateProfile({ name: e.target.value })} />
                 </div>
                 <div>
                   <label className="label" htmlFor="p-title">Profesi, mis. UI/UX Designer</label>
@@ -69,11 +69,11 @@ export default function BuilderPage() {
               <div className="grid-fields">
                 <div>
                   <label className="label" htmlFor="p-email">Email</label>
-                  <input id="p-email" className="field" value={profile.email} onChange={(e) => updateProfile({ email: e.target.value })} />
+                  <input id="p-email" className="field" placeholder="dewi@kartika.id" value={profile.email} onChange={(e) => updateProfile({ email: e.target.value })} />
                 </div>
                 <div>
                   <label className="label" htmlFor="p-phone">WhatsApp</label>
-                  <input id="p-phone" className="field" value={profile.phone} onChange={(e) => updateProfile({ phone: e.target.value })} />
+                  <input id="p-phone" className="field" placeholder="0812 5550 1423" value={profile.phone} onChange={(e) => updateProfile({ phone: e.target.value })} />
                 </div>
               </div>
               <div>
@@ -100,17 +100,17 @@ export default function BuilderPage() {
             <div className="grid-fields">
               <div>
                 <label className="label" htmlFor="n-name">Nama layanan</label>
-                <input id="n-name" className="field" value={newService.name} onChange={(e) => setNewService({ ...newService, name: e.target.value })} />
+                <input id="n-name" className="field" placeholder="mis. Desain antarmuka aplikasi" value={newService.name} onChange={(e) => setNewService({ ...newService, name: e.target.value })} />
               </div>
               <div>
                 <label className="label" htmlFor="n-desc">Deskripsi</label>
-                <input id="n-desc" className="field" value={newService.description} onChange={(e) => setNewService({ ...newService, description: e.target.value })} />
+                <input id="n-desc" className="field" placeholder="mis. 12 layar, dua putaran revisi" value={newService.description} onChange={(e) => setNewService({ ...newService, description: e.target.value })} />
               </div>
             </div>
             <div className="grid-fields">
               <div>
                 <label className="label" htmlFor="n-price">Harga (Rp)</label>
-                <input id="n-price" className="field" type="number" inputMode="numeric" value={newService.price} onChange={(e) => setNewService({ ...newService, price: e.target.value })} />
+                <input id="n-price" className="field" type="number" inputMode="numeric" placeholder="mis. 2400000" value={newService.price} onChange={(e) => setNewService({ ...newService, price: e.target.value })} />
               </div>
               <div>
                 <label className="label" htmlFor="n-unit">Satuan</label>
@@ -131,7 +131,7 @@ export default function BuilderPage() {
 
       {Object.entries(grouped).map(([cat, items], gi) => (
         <section key={cat} className="clause">
-          <span className="clause-no">Pasal 1.{gi + 1}</span>
+          <span className="clause-no">Pasal 1.{gi + 2}</span>
           <div className="clause-body" style={{ gap: "0.75rem" }}>
             <h2 className="clause-title">{cat}</h2>
             <div>
@@ -141,7 +141,7 @@ export default function BuilderPage() {
                   <div style={{ minWidth: 0 }}>
                     <p style={{ fontWeight: 600 }}>
                       {s.name}
-                      {!s.visible && <span className="mono" style={{ marginLeft: "0.6rem", fontSize: "0.8125rem", fontWeight: 400 }}>Disembunyikan</span>}
+                      {!s.visible && <span className="mono" style={{ marginLeft: "0.6rem", fontSize: "0.875rem", fontWeight: 400 }}>Disembunyikan</span>}
                     </p>
                     {s.description && <p style={{ color: "var(--muted)" }}>{s.description}</p>}
                     <p className="price">{formatIDR(s.price)} / {s.unit}</p>
