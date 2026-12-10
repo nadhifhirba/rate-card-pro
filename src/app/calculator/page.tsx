@@ -2,18 +2,31 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Save, Trash2 } from "@/components/icons";
+import { Save } from "@/components/icons";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { useStore } from "@/lib/store";
+import { MAX_PRICE, MAX_QTY, rp } from "@/lib/format";
 
-const formatIDR = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
+const numErr = (raw: string, opts: { label: string; max: number; allowZero?: boolean; integer?: boolean }): string => {
+  const t = raw.trim();
+  if (t === "") return opts.allowZero ? "" : `Isi ${opts.label}.`;
+  if (!/^-?\d+(\.\d+)?$/.test(t)) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} harus berupa angka.`;
+  const n = Number(t);
+  if (n < 0) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} tidak boleh negatif.`;
+  if (n === 0 && !opts.allowZero) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} harus lebih dari 0.`;
+  if (opts.integer && !Number.isInteger(n)) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} harus bilangan bulat.`;
+  if (n > opts.max) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} maksimal ${opts.max.toLocaleString("id-ID")}.`;
+  return "";
+};
 
 export default function CalculatorPage() {
   const { services, quotes, addQuote, removeQuote } = useStore();
   const [quoteName, setQuoteName] = useState("");
-  const [selected, setSelected] = useState<Record<string, number>>({});
-  const [discount, setDiscount] = useState(0);
+  const [nameTouched, setNameTouched] = useState(false);
+  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [discount, setDiscount] = useState("0");
   const [discountType, setDiscountType] = useState<"%" | "fixed">("%");
-  const [taxRate, setTaxRate] = useState(11);
+  const [taxRate, setTaxRate] = useState("11");
   const [saved, setSaved] = useState(false);
 
   const visible = services.filter((s) => s.visible);
@@ -21,180 +34,257 @@ export default function CalculatorPage() {
   const toggleService = (id: string) => {
     setSelected((prev) => {
       const next = { ...prev };
-      if (next[id]) delete next[id];
-      else next[id] = 1;
+      if (next[id] !== undefined) delete next[id];
+      else next[id] = "1";
       return next;
     });
     setSaved(false);
   };
 
+  const qtyErrors = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [id, raw] of Object.entries(selected)) out[id] = numErr(raw, { label: "kuantitas", max: MAX_QTY, integer: true });
+    return out;
+  }, [selected]);
+
   const items = useMemo(() => {
-    return Object.entries(selected).map(([serviceId, qty]) => {
-      const s = services.find((sv) => sv.id === serviceId)!;
-      return { serviceId: s.id, serviceName: s.name, qty, unitPrice: s.price };
+    return Object.entries(selected).flatMap(([serviceId, raw]) => {
+      const s = services.find((sv) => sv.id === serviceId);
+      const qty = Number(raw);
+      if (!s || !Number.isFinite(qty)) return [];
+      return [{ serviceId: s.id, serviceName: s.name, qty: Math.max(0, qty), unitPrice: s.price }];
     });
   }, [selected, services]);
 
+  const discNum = Number(discount) || 0;
+  const taxNum = Number(taxRate) || 0;
+  const discountErr = numErr(discount, {
+    label: "diskon",
+    max: discountType === "%" ? 100 : MAX_PRICE,
+    allowZero: true,
+  });
+  const taxErr = numErr(taxRate, { label: "PPN", max: 100, allowZero: true });
+
   const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
-  const discAmt = discountType === "%" ? Math.round(subtotal * (discount / 100)) : discount;
+  const discAmt = discountType === "%" ? Math.round(subtotal * (discNum / 100)) : discNum;
+  const discOver = discountType === "fixed" && discNum > subtotal && subtotal > 0;
   const afterDisc = Math.max(0, subtotal - discAmt);
-  const taxAmt = Math.round(afterDisc * (taxRate / 100));
+  const taxAmt = Math.round(afterDisc * (taxNum / 100));
   const grandTotal = afterDisc + taxAmt;
 
+  const nameErr = quoteName.trim() === "" ? "Beri nama penawaran." : "";
+  const hasQtyErr = Object.values(qtyErrors).some(Boolean);
+  const reason =
+    items.length === 0
+      ? "pilih minimal satu layanan."
+      : hasQtyErr
+        ? "perbaiki kuantitas yang salah."
+        : nameErr
+          ? "beri nama penawaran."
+          : discountErr
+            ? discountErr.toLowerCase()
+            : discOver
+              ? "diskon nominal melebihi subtotal."
+              : taxErr
+                ? taxErr.toLowerCase()
+                : "";
+  const canSave = reason === "";
+
   const handleSave = () => {
-    if (!quoteName || items.length === 0) return;
-    addQuote({ id: "", name: quoteName, items, discount, discountType, taxRate, createdAt: Date.now() });
+    if (!canSave) return;
+    addQuote({
+      id: "",
+      name: quoteName.trim(),
+      items,
+      discount: discNum,
+      discountType,
+      taxRate: taxNum,
+      createdAt: Date.now(),
+    });
     setSaved(true);
     setQuoteName("");
+    setNameTouched(false);
     setSelected({});
   };
 
   return (
     <>
-      <section className="clause">
-        <span className="clause-no">Pasal 2</span>
-        <div className="clause-body">
-          <h1 className="page-title">Kalkulator Penawaran</h1>
-          <p className="lede">Pilih layanan dari kartu tarif, atur jumlahnya, lalu simpan sebagai penawaran.</p>
-          <div>
-            <label className="label" htmlFor="quote-name">Nama proyek atau penawaran</label>
-            <input
-              id="quote-name"
-              placeholder="mis. Redesain aplikasi Toko Anyar"
-              className="field"
-              value={quoteName}
-              onChange={(e) => { setQuoteName(e.target.value); setSaved(false); }}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="clause">
-        <span className="clause-no">Pasal 2.1</span>
-        <div className="clause-body" style={{ gap: "0.75rem" }}>
-          <h2 className="clause-title">Layanan yang dipilih</h2>
-          {visible.length === 0 ? (
-            <div className="note">Belum ada layanan yang tampil. Isi <Link href="/builder" style={{ color: "var(--seal)", textDecoration: "underline" }}>Pasal 1 di halaman Tarif</Link> lebih dulu.</div>
-          ) : (
-            <div>
-              {visible.map((s) => {
-                const on = !!selected[s.id];
-                return (
-                  <div key={s.id} className="row" style={{ gridTemplateColumns: "1fr auto", padding: 0, borderTop: "1px solid var(--rule-soft)" }}>
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggleService(s.id)}
-                      className="row-select"
-                      style={{ display: "grid", gridTemplateColumns: "2.5rem 1fr", alignItems: "center", gap: "0.5rem", minHeight: 56, padding: "0.6rem 0.25rem", border: 0 }}
-                    >
-                      <span className="checkbox" aria-hidden="true">{on ? "✓" : ""}</span>
-                      <span>
-                        <span style={{ fontWeight: 600 }}>{s.name}</span>
-                        <span className="price" style={{ display: "block" }}>{formatIDR(s.price)} / {s.unit}</span>
-                      </span>
-                    </button>
-                    {on && (
-                      <div style={{ paddingRight: "0.25rem" }}>
-                        <label className="label" htmlFor={`qty-${s.id}`} style={{ marginBottom: 0, textAlign: "right" }}>Jumlah</label>
-                        <input
-                          id={`qty-${s.id}`}
-                          type="number"
-                          min={1}
-                          value={selected[s.id]}
-                          onChange={(e) => setSelected({ ...selected, [s.id]: Math.max(1, Number(e.target.value) || 1) })}
-                          className="field"
-                          style={{ width: "5rem", textAlign: "center" }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+      <header className="band band-page">
+        <div className="band-inner">
+          <h1 className="display">
+            <span className="line-mask"><span className="line-rise">Penawaran</span></span>
+          </h1>
+          <p className="band-lede fade-in">Pilih layanan dari Kartu Tarif, atur kuantitasnya, lalu simpan.</p>
+          <div className="band-row fade-in">
+            <div className="band-figure" aria-live="polite">
+              <span className="band-figure-label">Total</span>
+              <span className="band-figure-value">{rp(grandTotal)}</span>
             </div>
-          )}
-        </div>
-      </section>
-
-      {items.length > 0 && (
-        <section className="clause">
-          <span className="clause-no">Pasal 2.2</span>
-          <div className="clause-body">
-            <h2 className="clause-title">Rekapitulasi biaya</h2>
-            <div className="grid-fields">
-              <div>
-                <label className="label" htmlFor="disc">Diskon</label>
-                <input id="disc" type="number" min={0} className="field" value={discount} onChange={(e) => setDiscount(Number(e.target.value))} />
-              </div>
-              <div>
-                <label className="label" htmlFor="disc-type">Jenis diskon</label>
-                <select id="disc-type" className="select" value={discountType} onChange={(e) => setDiscountType(e.target.value as "%" | "fixed")}>
-                  <option value="%">Persen (%)</option>
-                  <option value="fixed">Nominal (Rp)</option>
-                </select>
-              </div>
-              <div>
-                <label className="label" htmlFor="tax">PPN / pajak (%)</label>
-                <input id="tax" type="number" min={0} className="field" value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value))} />
-              </div>
-            </div>
-
-            <div className="recap" aria-live="polite">
-              <div className="recap-line"><span>Subtotal</span><span className="price">{formatIDR(subtotal)}</span></div>
-              {discAmt > 0 && (
-                <div className="recap-line">
-                  <span>Diskon {discountType === "%" ? `(${discount}%)` : ""}</span>
-                  <span className="price">-{formatIDR(discAmt)}</span>
-                </div>
-              )}
-              {taxAmt > 0 && <div className="recap-line"><span>PPN ({taxRate}%)</span><span className="price">{formatIDR(taxAmt)}</span></div>}
-              <div className="recap-total"><span>Total nilai</span><span className="price">{formatIDR(grandTotal)}</span></div>
-            </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "flex-end" }}>
-              {!quoteName && <span style={{ color: "var(--muted)" }}>Beri nama penawaran untuk menyimpan.</span>}
-              <button type="button" onClick={handleSave} disabled={!quoteName || saved} className="btn btn-seal">
+            <div className="band-actions">
+              <button type="button" onClick={handleSave} disabled={!canSave} className="btn btn-light">
                 <Save size={18} /> {saved ? "Penawaran tersimpan" : "Simpan penawaran"}
               </button>
+              {!canSave && <span className="band-reason">Belum bisa disimpan: {reason}</span>}
             </div>
           </div>
-        </section>
-      )}
+        </div>
+      </header>
 
-      {saved && items.length === 0 && (
-        <div className="note note-seal" role="status">Penawaran tersimpan. Lanjutkan ke Pasal 3 untuk menerbitkan invoice.</div>
-      )}
-
-      {quotes.length > 0 && (
+      <div className="page">
         <section className="clause">
-          <span className="clause-no">Pasal 2.3</span>
-          <div className="clause-body" style={{ gap: "0.75rem" }}>
-            <h2 className="clause-title">Penawaran tersimpan</h2>
+          <span className="clause-no">Pasal 2.1</span>
+          <div className="clause-body">
+            <h2 className="mid">Nama penawaran</h2>
             <div>
-              {quotes.map((q, i) => {
-                const total = q.items.reduce((s, it) => s + it.unitPrice * it.qty, 0);
-                const d = q.discountType === "%" ? Math.round(total * (q.discount / 100)) : q.discount;
-                const after = Math.max(0, total - d);
-                const tax = Math.round(after * (q.taxRate / 100));
-                return (
-                  <div key={q.id} className="row">
-                    <span className="row-no">{String(i + 1).padStart(2, "0")}</span>
-                    <div style={{ minWidth: 0 }}>
-                      <p style={{ fontWeight: 600 }}>{q.name}</p>
-                      <p className="price" style={{ color: "var(--muted)" }}>{q.items.length} item · {formatIDR(after + tax)}</p>
-                    </div>
-                    <div className="row-actions" style={{ display: "flex" }}>
-                      <button type="button" onClick={() => removeQuote(q.id)} aria-label={`Hapus penawaran ${q.name}`} className="btn btn-icon btn-danger">
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+              <label className="label" htmlFor="quote-name">Nama proyek</label>
+              <input
+                id="quote-name"
+                placeholder="mis. Redesain aplikasi Toko Anyar"
+                className="field"
+                value={quoteName}
+                aria-invalid={nameTouched && !!nameErr}
+                aria-describedby="quote-name-err"
+                onBlur={() => setNameTouched(true)}
+                onChange={(e) => { setQuoteName(e.target.value); setSaved(false); }}
+              />
+              {nameTouched && nameErr && <p id="quote-name-err" className="field-error">{nameErr}</p>}
             </div>
           </div>
         </section>
-      )}
+
+        <section className="clause">
+          <span className="clause-no">Pasal 2.2</span>
+          <div className="clause-body" style={{ gap: "0.75rem" }}>
+            <h2 className="mid">Layanan yang dipilih</h2>
+            {visible.length === 0 ? (
+              <div className="note">
+                Belum ada layanan yang tampil. Isi <Link href="/builder" className="link-inline">Kartu Tarif, Pasal 1</Link> lebih dulu.
+              </div>
+            ) : (
+              <div>
+                {visible.map((s) => {
+                  const on = selected[s.id] !== undefined;
+                  const err = on ? qtyErrors[s.id] : "";
+                  return (
+                    <div key={s.id} style={{ borderTop: "1px solid var(--rule)" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "start" }}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggleService(s.id)}
+                          className="row-select"
+                          style={{ display: "grid", gridTemplateColumns: "2.5rem 1fr", alignItems: "center", gap: "0.5rem", minHeight: 56, padding: "0.6rem 0.25rem" }}
+                        >
+                          <span className="checkbox" aria-hidden="true">{on ? "✓" : ""}</span>
+                          <span>
+                            <span style={{ fontWeight: 600, display: "block" }}>{s.name}</span>
+                            <span style={{ display: "block", whiteSpace: "nowrap" }}>{rp(s.price)} / {s.unit}</span>
+                          </span>
+                        </button>
+                        {on && (
+                          <div style={{ padding: "0.5rem 0.25rem" }}>
+                            <label className="label" htmlFor={`qty-${s.id}`} style={{ marginBottom: 0, textAlign: "right" }}>Kuantitas</label>
+                            <input
+                              id={`qty-${s.id}`}
+                              inputMode="numeric"
+                              value={selected[s.id]}
+                              aria-invalid={!!err}
+                              aria-describedby={`qty-err-${s.id}`}
+                              onChange={(e) => { setSelected({ ...selected, [s.id]: e.target.value }); setSaved(false); }}
+                              className="field"
+                              style={{ width: "6rem", textAlign: "center" }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                      {err && <p id={`qty-err-${s.id}`} className="field-error" style={{ paddingLeft: "3rem", paddingBottom: "0.5rem" }}>{err}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {items.length > 0 && (
+          <section className="clause">
+            <span className="clause-no">Pasal 2.3</span>
+            <div className="clause-body">
+              <h2 className="mid">Rincian biaya</h2>
+              <div className="grid-fields">
+                <div>
+                  <label className="label" htmlFor="disc">Diskon</label>
+                  <input id="disc" inputMode="decimal" className="field" value={discount} aria-invalid={!!discountErr || discOver} aria-describedby="disc-err" onChange={(e) => { setDiscount(e.target.value); setSaved(false); }} />
+                  {(discountErr || discOver) && <p id="disc-err" className="field-error">{discountErr || "Diskon nominal melebihi subtotal."}</p>}
+                </div>
+                <div>
+                  <label className="label" htmlFor="disc-type">Jenis diskon</label>
+                  <select id="disc-type" className="select" value={discountType} onChange={(e) => setDiscountType(e.target.value as "%" | "fixed")}>
+                    <option value="%">Persen (%)</option>
+                    <option value="fixed">Nominal (Rp)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="tax">PPN (%)</label>
+                  <input id="tax" inputMode="decimal" className="field" value={taxRate} aria-invalid={!!taxErr} aria-describedby="tax-err" onChange={(e) => { setTaxRate(e.target.value); setSaved(false); }} />
+                  {taxErr && <p id="tax-err" className="field-error">{taxErr}</p>}
+                </div>
+              </div>
+
+              <div className="recap" aria-live="polite">
+                <div className="recap-line"><span>Subtotal</span><span>{rp(subtotal)}</span></div>
+                {discAmt > 0 && (
+                  <div className="recap-line">
+                    <span>Diskon {discountType === "%" ? `(${discNum}%)` : ""}</span>
+                    <span>-{rp(Math.min(discAmt, subtotal))}</span>
+                  </div>
+                )}
+                {taxAmt > 0 && <div className="recap-line"><span>PPN ({taxNum}%)</span><span>{rp(taxAmt)}</span></div>}
+                <div className="recap-total"><span>Total</span><span>{rp(grandTotal)}</span></div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {saved && (
+          <section className="clause">
+            <span className="clause-no">Lanjut</span>
+            <div className="clause-body">
+              <div className="note note-ok" role="status">Penawaran tersimpan.</div>
+              <Link href="/invoice" className="next-link">Terbitkan Invoice, Pasal 3</Link>
+            </div>
+          </section>
+        )}
+
+        {quotes.length > 0 && (
+          <section className="clause">
+            <span className="clause-no">Pasal 2.4</span>
+            <div className="clause-body" style={{ gap: "0.75rem" }}>
+              <h2 className="mid">Penawaran tersimpan</h2>
+              <div>
+                {quotes.map((q, i) => {
+                  const total = q.items.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+                  const d = q.discountType === "%" ? Math.round(total * (q.discount / 100)) : q.discount;
+                  const after = Math.max(0, total - d);
+                  const tax = Math.round(after * (q.taxRate / 100));
+                  return (
+                    <div key={q.id} className="row">
+                      <span className="row-no">{String(i + 1).padStart(2, "0")}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <p className="row-title">{q.name}</p>
+                        <p style={{ color: "var(--muted)" }}>{q.items.length}&nbsp;item · Total {rp(after + tax)}</p>
+                      </div>
+                      <div className="row-actions">
+                        <ConfirmDelete name={q.name} label="Hapus" question={`Hapus penawaran ${q.name}?`} onConfirm={() => removeQuote(q.id)} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
     </>
   );
 }

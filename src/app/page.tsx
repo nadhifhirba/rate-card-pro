@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "@/components/icons";
+import { rp } from "@/lib/format";
 
 const clauses = [
   {
@@ -11,8 +12,8 @@ const clauses = [
   {
     href: "/calculator",
     no: "Pasal 2",
-    title: "Kalkulator Penawaran",
-    desc: "Pilih layanan, atur jumlah, tambah diskon dan PPN. Total langsung terhitung.",
+    title: "Penawaran",
+    desc: "Pilih layanan, atur kuantitas, tambah diskon dan PPN. Total langsung terhitung.",
   },
   {
     href: "/invoice",
@@ -27,7 +28,6 @@ const sample = [
   { name: "Sistem komponen dan panduan gaya", qty: 1, price: 2_400_000 },
 ];
 
-const rp = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 const subtotal = sample.reduce((s, i) => s + i.qty * i.price, 0);
 const discount = Math.round(subtotal * 0.05);
 const tax = Math.round((subtotal - discount) * 0.11);
@@ -36,30 +36,30 @@ const total = subtotal - discount + tax;
 export default function Home() {
   return (
     <>
-      <section className="hero">
-        <div style={{ display: "grid", gap: "1.75rem" }}>
-          <h1 className="title">
+      <header className="band band-home">
+        <div className="band-inner">
+          <h1 className="display">
             <span className="line-mask">
               <span className="line-rise">Buat kartu tarif,</span>
             </span>
             <span className="line-mask">
-              <span className="line-rise d2">penawaran, dan invoice.</span>
+              <span className="line-rise d2">penawaran, dan&nbsp;invoice.</span>
             </span>
           </h1>
-          <p className="lede fade-in">
-            Tulis harga sebelum kerja dimulai, hitung proyek, lalu terbitkan invoice.
-          </p>
+          <p className="band-lede fade-in">Tulis harga sebelum kerja dimulai, hitung proyek, lalu terbitkan&nbsp;invoice.</p>
           <div className="fade-in">
-            <Link href="/builder" className="btn btn-seal">
+            <Link href="/builder" className="btn btn-light">
               Mulai buat kartu tarif <ArrowRight size={18} />
             </Link>
           </div>
         </div>
+      </header>
 
-        <figure className="excerpt fade-in" style={{ margin: 0 }} aria-label="Contoh perjanjian tarif">
+      <div className="page home-grid">
+        <figure className="excerpt" aria-label="Contoh perjanjian tarif">
           <div>
-            <span className="clause-no">KTR/12/2026-014 · 9 Desember 2026</span>
-            <p className="clause-title" style={{ marginTop: "0.35rem" }}>Perjanjian tarif: redesain aplikasi Toko Anyar</p>
+            <p className="doc-ref">KTR/12/2026-014 · 10 Desember 2026</p>
+            <p className="clause-title">Perjanjian tarif: redesain aplikasi Toko&nbsp;Anyar</p>
           </div>
           <table className="ledger">
             <thead>
@@ -72,44 +72,45 @@ export default function Home() {
               {sample.map((i) => (
                 <tr key={i.name}>
                   <td>{i.name}</td>
-                  <td className="num price">{rp(i.qty * i.price)}</td>
+                  <td className="num">{rp(i.qty * i.price)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="recap" style={{ width: "100%" }}>
-            <div className="recap-line"><span>Subtotal</span><span className="price">{rp(subtotal)}</span></div>
-            <div className="recap-line"><span>Diskon (5%)</span><span className="price">-{rp(discount)}</span></div>
-            <div className="recap-line"><span>PPN (11%)</span><span className="price">{rp(tax)}</span></div>
-            <div className="recap-total"><span>Total nilai</span><span className="price">{rp(total)}</span></div>
+          <div className="recap">
+            <div className="recap-line"><span>Subtotal</span><span>{rp(subtotal)}</span></div>
+            <div className="recap-line"><span>Diskon (5%)</span><span>-{rp(discount)}</span></div>
+            <div className="recap-line"><span>PPN (11%)</span><span>{rp(tax)}</span></div>
+            <div className="recap-total"><span>Total</span><span>{rp(total)}</span></div>
           </div>
           <div className="sign-grid">
             <div>
-              <div className="sign-line" aria-hidden="true">Dewi K.</div>
+              <div className="sign-line" aria-hidden="true"><span>Dewi K.</span></div>
               <p className="sign-name">Dewi Kartika</p>
               <p className="sign-role">Penyedia jasa</p>
             </div>
             <div>
-              <div className="sign-line" aria-hidden="true">Raka P.</div>
+              <div className="sign-line sign-line-2" aria-hidden="true"><span>Raka P.</span></div>
               <p className="sign-name">Raka Pratama</p>
-              <p className="sign-role">Klien, PT Toko Anyar</p>
+              <p className="sign-role">Klien, PT&nbsp;Toko&nbsp;Anyar</p>
             </div>
           </div>
         </figure>
-      </section>
 
-      <nav aria-label="Daftar pasal">
-        {clauses.map((c) => (
-          <Link key={c.href} href={c.href} className="clause-link">
-            <span className="clause-no" style={{ paddingTop: 0 }}>{c.no}</span>
-            <span>
-              <span className="clause-title" style={{ display: "block" }}>{c.title}</span>
-              <span style={{ display: "block", color: "var(--muted)", maxWidth: "40rem" }}>{c.desc}</span>
-            </span>
-            <span className="go" aria-hidden="true"><ArrowRight size={18} /></span>
-          </Link>
-        ))}
-      </nav>
+        <nav aria-label="Daftar pasal" className="index">
+          <h2 className="mid">Tiga pasal, satu dokumen</h2>
+          {clauses.map((c) => (
+            <Link key={c.href} href={c.href} className="index-row">
+              <span className="index-no">{c.no}</span>
+              <span className="index-body">
+                <span className="clause-title">{c.title}</span>
+                <span className="index-desc">{c.desc}</span>
+              </span>
+              <span className="index-go" aria-hidden="true"><ArrowRight size={18} /></span>
+            </Link>
+          ))}
+        </nav>
+      </div>
     </>
   );
 }
