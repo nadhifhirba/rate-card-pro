@@ -7,14 +7,13 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { useStore } from "@/lib/store";
 import type { Service } from "@/lib/store";
 import { MAX_PRICE, rp } from "@/lib/format";
+import { MoneyInput } from "@/components/money-input";
 
 const blank = { name: "", description: "", price: "", unit: "per proyek", category: "Umum" };
 
 const priceError = (raw: string): string => {
   if (raw.trim() === "") return "Isi harga layanan.";
-  if (!/^-?\d+$/.test(raw.trim())) return "Tulis harga sebagai angka bulat tanpa titik atau huruf, mis. 2400000.";
   const n = Number(raw);
-  if (n < 0) return "Harga tidak boleh negatif.";
   if (n === 0) return "Harga harus lebih dari Rp 0.";
   if (n > MAX_PRICE) return "Harga maksimal Rp 1.000.000.000.";
   return "";
@@ -27,7 +26,7 @@ export default function BuilderPage() {
   const [touched, setTouched] = useState({ name: false, price: false });
   const importRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
   const [backupMsg, setBackupMsg] = useState("");
 
   const exportBackup = () => {
@@ -110,66 +109,6 @@ export default function BuilderPage() {
       </header>
 
       <div className="page">
-        {showAdd && (
-          <section className="clause" ref={formRef} style={{ scrollMarginTop: "4.5rem" }}>
-            <span className="clause-no">Pasal 1.0</span>
-            <div className="clause-body">
-              <h2 className="mid">Layanan baru</h2>
-              <div className="grid-fields">
-                <div>
-                  <label className="label" htmlFor="n-name">Nama layanan<span className="req">wajib</span></label>
-                  <input
-                    ref={nameRef}
-                    id="n-name"
-                    className="field"
-                    placeholder="mis. Desain antarmuka aplikasi"
-                    value={newService.name}
-                    aria-invalid={touched.name && !!nameErr}
-                    aria-describedby="n-name-err"
-                    onBlur={() => setTouched((t) => ({ ...t, name: true }))}
-                    onChange={(e) => setNewService({ ...newService, name: e.target.value })}
-                  />
-                  {touched.name && nameErr && <p id="n-name-err" className="field-error">{nameErr}</p>}
-                </div>
-                <div>
-                  <label className="label" htmlFor="n-desc">Deskripsi</label>
-                  <input id="n-desc" className="field" placeholder="mis. 12 layar, dua putaran revisi" value={newService.description} onChange={(e) => setNewService({ ...newService, description: e.target.value })} />
-                </div>
-              </div>
-              <div className="grid-fields">
-                <div>
-                  <label className="label" htmlFor="n-price">Harga (Rp)<span className="req">wajib</span></label>
-                  <input
-                    id="n-price"
-                    className="field"
-                    inputMode="numeric"
-                    placeholder="mis. 2400000"
-                    value={newService.price}
-                    aria-invalid={showPriceErr}
-                    aria-describedby="n-price-err"
-                    onBlur={() => setTouched((t) => ({ ...t, price: true }))}
-                    onChange={(e) => setNewService({ ...newService, price: e.target.value })}
-                  />
-                  {showPriceErr && <p id="n-price-err" className="field-error">{priceErr}</p>}
-                </div>
-                <div>
-                  <label className="label" htmlFor="n-unit">Satuan</label>
-                  <input id="n-unit" className="field" value={newService.unit} onChange={(e) => setNewService({ ...newService, unit: e.target.value })} />
-                </div>
-                <div>
-                  <label className="label" htmlFor="n-cat">Kategori</label>
-                  <input id="n-cat" className="field" value={newService.category} onChange={(e) => setNewService({ ...newService, category: e.target.value })} />
-                </div>
-              </div>
-              <div className="head-row" style={{ justifyContent: "flex-start" }}>
-                <button type="button" onClick={handleAdd} disabled={!valid} className="btn btn-primary">Tambah ke kartu tarif</button>
-                <button type="button" onClick={() => setShowAdd(false)} className="btn">Batal</button>
-                {reason && <span className="hint">Belum bisa ditambah: {reason.charAt(0).toLowerCase() + reason.slice(1)}</span>}
-              </div>
-            </div>
-          </section>
-        )}
-
         <section className="clause">
           <span className="clause-no">Pasal 1.1</span>
           <div className="clause-body">
@@ -200,59 +139,113 @@ export default function BuilderPage() {
           </div>
         </section>
 
-        {services.length === 0 && (
-          <section className="clause">
-            <span className="clause-no">Pasal 1.2</span>
-            <div className="clause-body">
+        <section className="clause" id="daftar">
+          <span className="clause-no">Pasal 1.2</span>
+          <div className="clause-body" style={{ gap: "1rem" }}>
+            <div className="head-row">
               <h2 className="mid">Daftar layanan</h2>
-              <div className="note">
-                <p>
-                  {showAdd
-                    ? "Belum ada layanan di Pasal 1. Layanan yang Anda tambahkan di atas muncul di sini."
-                    : "Belum ada layanan di Pasal 1. Mulai dengan tombol Tambah layanan di bagian atas, mis. untuk desain, penulisan, atau konsultasi."}
-                </p>
-              </div>
+              {!showAdd && (
+                <button type="button" className="btn" onClick={() => setShowAdd(true)}>
+                  <Plus size={18} /> Tambah layanan
+                </button>
+              )}
             </div>
-          </section>
-        )}
+              {showAdd && (
+                <div className="new-service" ref={formRef}>
+                  <h3 className="clause-title">Layanan baru</h3>
+              <div className="grid-fields">
+                <div>
+                  <label className="label" htmlFor="n-name">Nama layanan<span className="req">wajib</span></label>
+                  <input
+                    ref={nameRef}
+                    id="n-name"
+                    className="field"
+                    placeholder="mis. Desain antarmuka aplikasi"
+                    value={newService.name}
+                    aria-invalid={touched.name && !!nameErr}
+                    aria-describedby="n-name-err"
+                    onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                    onChange={(e) => setNewService({ ...newService, name: e.target.value })}
+                  />
+                  {touched.name && nameErr && <p id="n-name-err" className="field-error">{nameErr}</p>}
+                </div>
+                <div>
+                  <label className="label" htmlFor="n-desc">Deskripsi</label>
+                  <input id="n-desc" className="field" placeholder="mis. 12 layar, dua putaran revisi" value={newService.description} onChange={(e) => setNewService({ ...newService, description: e.target.value })} />
+                </div>
+              </div>
+              <div className="grid-fields">
+                <div>
+                  <label className="label" htmlFor="n-price">Harga<span className="req">wajib</span></label>
+                  <MoneyInput
+                    id="n-price"
+                    placeholder="mis. 2.400.000"
+                    digits={newService.price}
+                    aria-invalid={showPriceErr}
+                    aria-describedby="n-price-err"
+                    onBlur={() => setTouched((t) => ({ ...t, price: true }))}
+                    onDigits={(d) => setNewService({ ...newService, price: d })}
+                  />
+                  {showPriceErr && <p id="n-price-err" className="field-error">{priceErr}</p>}
+                </div>
+                <div>
+                  <label className="label" htmlFor="n-unit">Satuan</label>
+                  <input id="n-unit" className="field" value={newService.unit} onChange={(e) => setNewService({ ...newService, unit: e.target.value })} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="n-cat">Kategori</label>
+                  <input id="n-cat" className="field" value={newService.category} onChange={(e) => setNewService({ ...newService, category: e.target.value })} />
+                </div>
+              </div>
+              <div className="head-row" style={{ justifyContent: "flex-start" }}>
+                <button type="button" onClick={handleAdd} disabled={!valid} className="btn btn-primary">Tambah ke kartu tarif</button>
+                <button type="button" onClick={() => setShowAdd(false)} className="btn">Batal</button>
+                {reason && <span className="hint">Belum bisa ditambah: {reason.charAt(0).toLowerCase() + reason.slice(1)}</span>}
+              </div>
+                </div>
+              )}
 
-        {Object.entries(grouped).map(([cat, items], gi) => (
-          <section key={cat} className="clause">
-            <span className="clause-no">Pasal 1.{gi + 2}</span>
-            <div className="clause-body" style={{ gap: "0.75rem" }}>
-              <h2 className="mid">{cat}</h2>
-              <div>
-                {items.map((s, i) => (
-                  <div key={s.id} className={`row ${s.visible ? "" : "row-muted"}`}>
-                    <span className="row-no">{String(i + 1).padStart(2, "0")}</span>
-                    <div className="row-main" style={{ minWidth: 0 }}>
-                      <p className="row-title">
-                        {s.name}
-                        {!s.visible && <span style={{ marginLeft: "0.6rem", fontWeight: 400 }}>(disembunyikan)</span>}
-                      </p>
-                      {s.description && <p style={{ color: "var(--muted)" }}>{s.description}</p>}
-                      <p style={{ whiteSpace: "nowrap" }}>{rp(s.price)} / {s.unit}</p>
-                    </div>
-                    <div className="row-actions">
-                      <button
-                        type="button"
-                        onClick={() => updateService(s.id, { visible: !s.visible })}
-                        className="btn"
-                        aria-label={`${s.visible ? "Sembunyikan" : "Tampilkan"} ${s.name}`}
-                      >
-                        {s.visible ? <Eye size={18} /> : <EyeOff size={18} />} {s.visible ? "Sembunyikan" : "Tampilkan"}
-                      </button>
-                      <ConfirmDelete name={s.name} onConfirm={() => removeService(s.id)} />
-                    </div>
+              {services.length === 0 && !showAdd && (
+                <div className="note">
+                  <p>Belum ada layanan. Mulai dengan Tambah layanan, mis. untuk desain, penulisan, atau konsultasi.</p>
+                </div>
+              )}
+              {Object.entries(grouped).map(([cat, items]) => (
+                <div key={cat} className="service-group">
+                  <h3 className="group-title">{cat}</h3>
+                  <div>
+                    {items.map((s, i) => (
+                      <div key={s.id} className={`row ${s.visible ? "" : "row-muted"}`}>
+                        <span className="row-no">{String(i + 1).padStart(2, "0")}</span>
+                        <div className="row-main" style={{ minWidth: 0 }}>
+                          <p className="row-title">
+                            {s.name}
+                            {!s.visible && <span style={{ marginLeft: "0.6rem", fontWeight: 400 }}>(disembunyikan)</span>}
+                          </p>
+                          {s.description && <p style={{ color: "var(--muted)" }}>{s.description}</p>}
+                          <p style={{ whiteSpace: "nowrap" }}>{rp(s.price)} / {s.unit}</p>
+                        </div>
+                        <div className="row-actions">
+                          <button
+                            type="button"
+                            onClick={() => updateService(s.id, { visible: !s.visible })}
+                            className="btn"
+                            aria-label={`${s.visible ? "Sembunyikan" : "Tampilkan"} ${s.name}`}
+                          >
+                            {s.visible ? <Eye size={18} /> : <EyeOff size={18} />} {s.visible ? "Sembunyikan" : "Tampilkan"}
+                          </button>
+                          <ConfirmDelete name={s.name} onConfirm={() => removeService(s.id)} />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        ))}
+                </div>
+              ))}
+          </div>
+        </section>
 
         <section className="clause">
-          <span className="clause-no">Pasal 1.{(services.length === 0 ? 1 : Object.keys(grouped).length) + 2}</span>
+          <span className="clause-no">Pasal 1.3</span>
           <div className="clause-body">
             <h2 className="mid">Cadangan data</h2>
             <p className="lede">Data hanya tersimpan di peramban ini. Unduh cadangan agar tidak hilang saat data peramban dibersihkan.</p>

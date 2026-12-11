@@ -14,7 +14,8 @@ export function Dock({
   return (
     <div className="dock" role="region" aria-label="Ringkasan dan aksi">
       <div className="dock-fig" aria-live="polite">
-        <span className="dock-label">{label}</span>
+        {reason ? <span className="dock-why">{reason}</span> : null}
+        <span className={reason ? "dock-label dock-label-quiet" : "dock-label"}>{label}</span>
         <span className="dock-value">{value}</span>
       </div>
       <div className="dock-actions">{children}</div>

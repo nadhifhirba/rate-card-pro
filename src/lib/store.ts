@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Terms } from "@/lib/format";
 
 export interface Service {
   id: string;
@@ -48,6 +49,7 @@ export interface Invoice {
   taxRate: number;
   createdAt: number;
   status: "draft" | "sent" | "paid";
+  terms?: Terms;
 }
 
 interface AppState {

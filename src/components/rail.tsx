@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { localISO, fmtDate } from "@/lib/format";
+import { todayWIB, fmtDate } from "@/lib/format";
 
 const sections = [
   { href: "/builder", no: "Pasal 1", label: "Kartu Tarif" },
@@ -18,7 +18,7 @@ export function Rail() {
   const current = sections.find((s) => pathname.startsWith(s.href));
 
   useEffect(() => {
-    setDate(fmtDate(localISO(new Date())));
+    setDate(fmtDate(todayWIB()));
   }, []);
 
   useEffect(() => {

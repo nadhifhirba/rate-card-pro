@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Save } from "@/components/icons";
 import { Dock } from "@/components/dock";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { useStore } from "@/lib/store";
-import { MAX_PRICE, MAX_QTY, rp } from "@/lib/format";
+import { MAX_PRICE, MAX_QTY, rp, totals } from "@/lib/format";
+import type { Totals } from "@/lib/format";
 
 const numErr = (raw: string, opts: { label: string; max: number; allowZero?: boolean; integer?: boolean; unit?: "%" | "Rp" }): string => {
   const t = raw.trim();
@@ -69,12 +70,14 @@ export default function CalculatorPage() {
   });
   const taxErr = numErr(taxRate, { label: "PPN", max: 100, allowZero: true, unit: "%" });
 
-  const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
-  const discAmt = discountType === "%" ? Math.round(subtotal * (discNum / 100)) : discNum;
-  const discOver = discountType === "fixed" && discNum > subtotal && subtotal > 0;
-  const afterDisc = Math.max(0, subtotal - discAmt);
-  const taxAmt = Math.round(afterDisc * (taxNum / 100));
-  const grandTotal = afterDisc + taxAmt;
+  const live = totals(items, discNum, discountType, taxNum);
+  const discOver = discountType === "fixed" && discNum > live.subtotal && live.subtotal > 0;
+  const figuresValid = !discountErr && !discOver && !taxErr && !Object.values(qtyErrors).some(Boolean);
+  const lastGood = useRef<{ t: Totals; disc: number; type: "%" | "fixed"; tax: number } | null>(null);
+  if (figuresValid) lastGood.current = { t: live, disc: discNum, type: discountType, tax: taxNum };
+  const shown = figuresValid ? lastGood.current : lastGood.current && lastGood.current.t.subtotal === live.subtotal ? lastGood.current : null;
+  const grandTotal = shown ? shown.t.total : live.total;
+  const savedRef = useRef<HTMLDivElement>(null);
 
   const nameErr = quoteName.trim() === "" ? "Beri nama penawaran." : "";
   const hasQtyErr = Object.values(qtyErrors).some(Boolean);
@@ -99,11 +102,15 @@ export default function CalculatorPage() {
       taxRate: taxNum,
       createdAt: Date.now(),
     });
-    setSaved({ name: quoteName.trim(), total: grandTotal });
+    setSaved({ name: quoteName.trim(), total: live.total });
     setQuoteName("");
     setNameTouched(false);
     setSelected({});
   };
+
+  useEffect(() => {
+    if (saved) savedRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [saved]);
 
   return (
     <>
@@ -219,17 +226,25 @@ export default function CalculatorPage() {
                 </div>
               </div>
 
-              <div className="recap" aria-live="polite">
-                <div className="recap-line"><span>Subtotal</span><span>{rp(subtotal)}</span></div>
-                {discAmt > 0 && (
-                  <div className="recap-line">
-                    <span>Diskon {discountType === "%" ? `(${discNum}%)` : "(nominal)"}</span>
-                    <span>{"−"}{rp(Math.min(discAmt, subtotal))}</span>
-                  </div>
-                )}
-                {taxAmt > 0 && <div className="recap-line"><span>PPN ({taxNum}%)</span><span>{rp(taxAmt)}</span></div>}
-                <div className="recap-total"><span>Total</span><span>{rp(grandTotal)}</span></div>
-              </div>
+              {shown ? (
+                <div className={`recap${figuresValid ? "" : " recap-frozen"}`} aria-live="polite">
+                  {!figuresValid && <p className="recap-note">Angka ini memakai isian terakhir yang benar. Perbaiki kolom yang ditandai merah untuk menghitung ulang.</p>}
+                  <div className="recap-line"><span>Subtotal</span><span>{rp(shown.t.subtotal)}</span></div>
+                  {shown.t.discount > 0 && (
+                    <div className="recap-line">
+                      <span>Diskon {shown.type === "%" ? `(${shown.disc.toLocaleString("id-ID")}%)` : "(nominal)"}</span>
+                      <span>{"−"}{rp(shown.t.discount)}</span>
+                    </div>
+                  )}
+                  {shown.t.tax > 0 && <div className="recap-line"><span>PPN ({shown.tax.toLocaleString("id-ID")}%)</span><span>{rp(shown.t.tax)}</span></div>}
+                  <div className="recap-total"><span>Total</span><span>{rp(shown.t.total)}</span></div>
+                </div>
+              ) : (
+                <div className="recap recap-frozen" aria-live="polite">
+                  <div className="recap-line"><span>Subtotal</span><span>{rp(live.subtotal)}</span></div>
+                  <p className="recap-note">Total muncul setelah kolom yang ditandai merah diperbaiki.</p>
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -238,7 +253,7 @@ export default function CalculatorPage() {
           <section className="clause">
             <span className="clause-no">Lanjut</span>
             <div className="clause-body">
-              <div className="note note-ok" role="status">Penawaran {saved.name} tersimpan.</div>
+              <div className="note note-ok" role="status" ref={savedRef}>Penawaran {saved.name} tersimpan, total {rp(saved.total)}.</div>
               <Link href="/invoice" className="next-link">Terbitkan Invoice, Pasal&nbsp;3</Link>
             </div>
           </section>
@@ -251,16 +266,13 @@ export default function CalculatorPage() {
               <h2 className="mid">Penawaran tersimpan</h2>
               <div>
                 {quotes.map((q, i) => {
-                  const total = q.items.reduce((s, it) => s + it.unitPrice * it.qty, 0);
-                  const d = q.discountType === "%" ? Math.round(total * (q.discount / 100)) : q.discount;
-                  const after = Math.max(0, total - d);
-                  const tax = Math.round(after * (q.taxRate / 100));
+                  const t = totals(q.items, q.discount, q.discountType, q.taxRate);
                   return (
                     <div key={q.id} className="row">
                       <span className="row-no">{String(i + 1).padStart(2, "0")}</span>
                       <div style={{ minWidth: 0 }}>
                         <p className="row-title">{q.name}</p>
-                        <p style={{ color: "var(--muted)" }}>{q.items.length}&nbsp;item · Total {rp(after + tax)}</p>
+                        <p style={{ color: "var(--muted)" }}>{q.items.length}&nbsp;item · Total {rp(t.total)}</p>
                       </div>
                       <div className="row-actions">
                         <ConfirmDelete name={q.name} label="Hapus" question={`Hapus penawaran ${q.name}?`} onConfirm={() => removeQuote(q.id)} />
@@ -276,11 +288,11 @@ export default function CalculatorPage() {
 
       <Dock
         label={saved ? `Tersimpan: ${saved.name}` : "Total"}
-        value={rp(saved ? saved.total : grandTotal)}
+        value={saved ? rp(saved.total) : shown || figuresValid ? rp(grandTotal) : "Belum dihitung"}
         reason={saved ? "Pilih layanan lagi untuk menyusun penawaran berikutnya." : canSave ? undefined : `Belum bisa disimpan: ${reason}`}
       >
         <button type="button" onClick={handleSave} disabled={!canSave} className="btn btn-light">
-          <Save size={18} /> {saved ? "Penawaran tersimpan" : "Simpan penawaran"}
+          <Save size={18} /> {saved ? "Tersimpan" : "Simpan"}<span className="dock-long">&nbsp;penawaran</span>
         </button>
       </Dock>
     </>
