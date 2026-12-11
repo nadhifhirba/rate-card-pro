@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { jsPDF } from "jspdf";
 import { ChevronDown, ChevronRight, FileDown, Plus } from "@/components/icons";
 import { Dock } from "@/components/dock";
@@ -58,6 +58,7 @@ export default function InvoicePage() {
   const [collapsedPreview, setCollapsedPreview] = useState(false);
   const [draft, setDraft] = useState(() => blankDraft(invoiceCounter));
   const [clientTouchedState, setClientTouchedState] = useState(false);
+  const autoPicked = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -94,6 +95,15 @@ export default function InvoicePage() {
     if (!mounted || !isPristine) return;
     setDraft((cur) => ({ ...cur, draftNumber: nextInvoiceNumber(invoiceCounter) }));
   }, [invoiceCounter, isPristine, mounted]);
+
+  useEffect(() => {
+    if (!mounted || autoPicked.current) return;
+    autoPicked.current = true;
+    if (!isPristine || quotes.length === 0) return;
+    const latest = quotes.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+    handleQuoteChange(latest.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
   const selectedQuote = useMemo(() => quotes.find((q) => q.id === draft.quoteId) ?? null, [draft.quoteId, quotes]);
 
@@ -453,7 +463,7 @@ export default function InvoicePage() {
             <span className="line-mask"><span className="line-rise">Invoice</span></span>
           </h1>
           <p className="band-lede fade-in">
-            Terbitkan invoice dari penawaran, periksa pratinjau di samping. Nomor berikutnya&nbsp;{nextInvoiceNumber(invoiceCounter)}.
+            Terbitkan invoice dari penawaran, lalu periksa pratinjau <span className="at-wide">di samping formulir</span><span className="at-narrow">di bawah formulir</span>. Nomor berikutnya&nbsp;{nextInvoiceNumber(invoiceCounter)}.
           </p>
         </div>
       </header>
@@ -481,7 +491,10 @@ export default function InvoicePage() {
           </div>
           {selectedQuote ? (
             <div className="note note-seal">
-              Memakai penawaran: <strong>{selectedQuote.name}</strong>
+              <p>
+                {quotes.length > 1 && quotes.every((q) => q.createdAt <= selectedQuote.createdAt) ? "Memakai penawaran terbaru: " : "Memakai penawaran: "}
+                <strong>{selectedQuote.name}</strong>
+              </p>
             </div>
           ) : (
             <div className="note">

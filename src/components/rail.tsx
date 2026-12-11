@@ -42,7 +42,7 @@ export function Rail() {
       </Link>
       <p className="rail-section">{current ? `${current.no}, ${current.label}` : "Beranda"}</p>
 
-      <nav id="rail-nav" className={`rail-nav${open ? " open" : ""}`} aria-label="Daftar pasal">
+      <nav id="rail-nav" className={`rail-nav${open ? " open" : ""}${pathname === "/" ? " rail-nav-home" : ""}`} aria-label="Daftar pasal">
         {sections.map((s) => (
           <Link
             key={s.href}

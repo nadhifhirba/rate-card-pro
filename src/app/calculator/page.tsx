@@ -8,7 +8,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { useStore } from "@/lib/store";
 import { MAX_PRICE, MAX_QTY, rp } from "@/lib/format";
 
-const numErr = (raw: string, opts: { label: string; max: number; allowZero?: boolean; integer?: boolean }): string => {
+const numErr = (raw: string, opts: { label: string; max: number; allowZero?: boolean; integer?: boolean; unit?: "%" | "Rp" }): string => {
   const t = raw.trim();
   if (t === "") return opts.allowZero ? "" : `Isi ${opts.label}.`;
   if (!/^-?\d+(\.\d+)?$/.test(t)) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} harus berupa angka.`;
@@ -16,7 +16,9 @@ const numErr = (raw: string, opts: { label: string; max: number; allowZero?: boo
   if (n < 0) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} tidak boleh negatif.`;
   if (n === 0 && !opts.allowZero) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} harus lebih dari 0.`;
   if (opts.integer && !Number.isInteger(n)) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} harus bilangan bulat.`;
-  if (n > opts.max) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} maksimal ${opts.max.toLocaleString("id-ID")}.`;
+  const cap = opts.max.toLocaleString("id-ID");
+  const capText = opts.unit === "%" ? `${cap}%` : opts.unit === "Rp" ? `Rp ${cap}` : cap;
+  if (n > opts.max) return `${opts.label[0].toUpperCase() + opts.label.slice(1)} maksimal ${capText}.`;
   return "";
 };
 
@@ -28,7 +30,7 @@ export default function CalculatorPage() {
   const [discount, setDiscount] = useState("0");
   const [discountType, setDiscountType] = useState<"%" | "fixed">("%");
   const [taxRate, setTaxRate] = useState("11");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<{ name: string; total: number } | null>(null);
 
   const visible = services.filter((s) => s.visible);
 
@@ -39,7 +41,7 @@ export default function CalculatorPage() {
       else next[id] = "1";
       return next;
     });
-    setSaved(false);
+    setSaved(null);
   };
 
   const qtyErrors = useMemo(() => {
@@ -63,8 +65,9 @@ export default function CalculatorPage() {
     label: "diskon",
     max: discountType === "%" ? 100 : MAX_PRICE,
     allowZero: true,
+    unit: discountType === "%" ? "%" : "Rp",
   });
-  const taxErr = numErr(taxRate, { label: "PPN", max: 100, allowZero: true });
+  const taxErr = numErr(taxRate, { label: "PPN", max: 100, allowZero: true, unit: "%" });
 
   const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
   const discAmt = discountType === "%" ? Math.round(subtotal * (discNum / 100)) : discNum;
@@ -96,7 +99,7 @@ export default function CalculatorPage() {
       taxRate: taxNum,
       createdAt: Date.now(),
     });
-    setSaved(true);
+    setSaved({ name: quoteName.trim(), total: grandTotal });
     setQuoteName("");
     setNameTouched(false);
     setSelected({});
@@ -128,7 +131,7 @@ export default function CalculatorPage() {
                 aria-invalid={nameTouched && !!nameErr}
                 aria-describedby="quote-name-err"
                 onBlur={() => setNameTouched(true)}
-                onChange={(e) => { setQuoteName(e.target.value); setSaved(false); }}
+                onChange={(e) => { setQuoteName(e.target.value); setSaved(null); }}
               />
               {nameTouched && nameErr && <p id="quote-name-err" className="field-error">{nameErr}</p>}
             </div>
@@ -174,7 +177,7 @@ export default function CalculatorPage() {
                               value={selected[s.id]}
                               aria-invalid={!!err}
                               aria-describedby={`qty-err-${s.id}`}
-                              onChange={(e) => { setSelected({ ...selected, [s.id]: e.target.value }); setSaved(false); }}
+                              onChange={(e) => { setSelected({ ...selected, [s.id]: e.target.value }); setSaved(null); }}
                               className="field"
                               style={{ width: "6rem", textAlign: "center" }}
                             />
@@ -196,21 +199,22 @@ export default function CalculatorPage() {
             <div className="clause-body">
               <h2 className="mid">Rincian biaya</h2>
               <div className="grid-fields">
-                <div>
+                <div className="disc-group">
                   <label className="label" htmlFor="disc">Diskon</label>
-                  <input id="disc" inputMode="decimal" className="field" value={discount} aria-invalid={!!discountErr || discOver} aria-describedby="disc-err" onChange={(e) => { setDiscount(e.target.value); setSaved(false); }} />
+                  <div className="disc-pair">
+                    <div className="field-unit" data-unit={discountType === "%" ? "%" : "Rp"}>
+                      <input id="disc" inputMode="decimal" className="field" value={discount} aria-invalid={!!discountErr || discOver} aria-describedby="disc-err" onChange={(e) => { setDiscount(e.target.value); setSaved(null); }} />
+                    </div>
+                    <select id="disc-type" aria-label="Jenis diskon" className="select" value={discountType} onChange={(e) => { setDiscountType(e.target.value as "%" | "fixed"); setSaved(null); }}>
+                      <option value="%">Persen (%)</option>
+                      <option value="fixed">Nominal (Rp)</option>
+                    </select>
+                  </div>
                   {(discountErr || discOver) && <p id="disc-err" className="field-error">{discountErr || "Diskon nominal melebihi subtotal."}</p>}
                 </div>
                 <div>
-                  <label className="label" htmlFor="disc-type">Jenis diskon</label>
-                  <select id="disc-type" className="select" value={discountType} onChange={(e) => setDiscountType(e.target.value as "%" | "fixed")}>
-                    <option value="%">Persen (%)</option>
-                    <option value="fixed">Nominal (Rp)</option>
-                  </select>
-                </div>
-                <div>
                   <label className="label" htmlFor="tax">PPN (%)</label>
-                  <input id="tax" inputMode="decimal" className="field" value={taxRate} aria-invalid={!!taxErr} aria-describedby="tax-err" onChange={(e) => { setTaxRate(e.target.value); setSaved(false); }} />
+                  <input id="tax" inputMode="decimal" className="field" value={taxRate} aria-invalid={!!taxErr} aria-describedby="tax-err" onChange={(e) => { setTaxRate(e.target.value); setSaved(null); }} />
                   {taxErr ? <p id="tax-err" className="field-error">{taxErr}</p> : <p className="hint">Tarif PPN umum saat ini 11%.</p>}
                 </div>
               </div>
@@ -234,7 +238,7 @@ export default function CalculatorPage() {
           <section className="clause">
             <span className="clause-no">Lanjut</span>
             <div className="clause-body">
-              <div className="note note-ok" role="status">Penawaran tersimpan.</div>
+              <div className="note note-ok" role="status">Penawaran {saved.name} tersimpan.</div>
               <Link href="/invoice" className="next-link">Terbitkan Invoice, Pasal&nbsp;3</Link>
             </div>
           </section>
@@ -270,7 +274,11 @@ export default function CalculatorPage() {
         )}
       </div>
 
-      <Dock label="Total" value={rp(grandTotal)} reason={canSave ? undefined : `Belum bisa disimpan: ${reason}`}>
+      <Dock
+        label={saved ? `Tersimpan: ${saved.name}` : "Total"}
+        value={rp(saved ? saved.total : grandTotal)}
+        reason={saved ? "Pilih layanan lagi untuk menyusun penawaran berikutnya." : canSave ? undefined : `Belum bisa disimpan: ${reason}`}
+      >
         <button type="button" onClick={handleSave} disabled={!canSave} className="btn btn-light">
           <Save size={18} /> {saved ? "Penawaran tersimpan" : "Simpan penawaran"}
         </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Eye, EyeOff, FileDown } from "@/components/icons";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -26,6 +26,8 @@ export default function BuilderPage() {
   const [newService, setNewService] = useState(blank);
   const [touched, setTouched] = useState({ name: false, price: false });
   const importRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLElement>(null);
   const [backupMsg, setBackupMsg] = useState("");
 
   const exportBackup = () => {
@@ -63,7 +65,14 @@ export default function BuilderPage() {
       ? "Format email belum benar, contoh dewi@kartika.id."
       : "";
   const valid = !nameErr && !priceErr;
-  const reason = nameErr || priceErr;
+  const showPriceErr = !!priceErr && (touched.price || newService.price.trim() !== "");
+  const reason = [touched.name ? "" : nameErr, showPriceErr ? "" : priceErr].filter(Boolean)[0] ?? "";
+
+  useEffect(() => {
+    if (!showAdd) return;
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    nameRef.current?.focus({ preventScroll: true });
+  }, [showAdd]);
 
   const handleAdd = () => {
     setTouched({ name: true, price: true });
@@ -102,7 +111,7 @@ export default function BuilderPage() {
 
       <div className="page">
         {showAdd && (
-          <section className="clause">
+          <section className="clause" ref={formRef} style={{ scrollMarginTop: "4.5rem" }}>
             <span className="clause-no">Pasal 1.0</span>
             <div className="clause-body">
               <h2 className="mid">Layanan baru</h2>
@@ -110,6 +119,7 @@ export default function BuilderPage() {
                 <div>
                   <label className="label" htmlFor="n-name">Nama layanan<span className="req">wajib</span></label>
                   <input
+                    ref={nameRef}
                     id="n-name"
                     className="field"
                     placeholder="mis. Desain antarmuka aplikasi"
@@ -135,12 +145,12 @@ export default function BuilderPage() {
                     inputMode="numeric"
                     placeholder="mis. 2400000"
                     value={newService.price}
-                    aria-invalid={touched.price && !!priceErr}
+                    aria-invalid={showPriceErr}
                     aria-describedby="n-price-err"
                     onBlur={() => setTouched((t) => ({ ...t, price: true }))}
                     onChange={(e) => setNewService({ ...newService, price: e.target.value })}
                   />
-                  {touched.price && priceErr && <p id="n-price-err" className="field-error">{priceErr}</p>}
+                  {showPriceErr && <p id="n-price-err" className="field-error">{priceErr}</p>}
                 </div>
                 <div>
                   <label className="label" htmlFor="n-unit">Satuan</label>
@@ -154,7 +164,7 @@ export default function BuilderPage() {
               <div className="head-row" style={{ justifyContent: "flex-start" }}>
                 <button type="button" onClick={handleAdd} disabled={!valid} className="btn btn-primary">Tambah ke kartu tarif</button>
                 <button type="button" onClick={() => setShowAdd(false)} className="btn">Batal</button>
-                {!valid && <span className="hint">Belum bisa ditambah: {reason.charAt(0).toLowerCase() + reason.slice(1)}</span>}
+                {reason && <span className="hint">Belum bisa ditambah: {reason.charAt(0).toLowerCase() + reason.slice(1)}</span>}
               </div>
             </div>
           </section>
@@ -196,10 +206,11 @@ export default function BuilderPage() {
             <div className="clause-body">
               <h2 className="mid">Daftar layanan</h2>
               <div className="note">
-                <p>Belum ada layanan di Pasal 1. Tambahkan layanan pertama Anda, mis. desain, penulisan, atau konsultasi.</p>
-                <button type="button" className="btn btn-primary" onClick={() => { setShowAdd(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-                  <Plus size={18} /> Tambah layanan
-                </button>
+                <p>
+                  {showAdd
+                    ? "Belum ada layanan di Pasal 1. Layanan yang Anda tambahkan di atas muncul di sini."
+                    : "Belum ada layanan di Pasal 1. Mulai dengan tombol Tambah layanan di bagian atas, mis. untuk desain, penulisan, atau konsultasi."}
+                </p>
               </div>
             </div>
           </section>

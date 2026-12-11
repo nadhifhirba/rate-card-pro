@@ -13,6 +13,7 @@
   --placeholder: #5f6a85;
   --on-band: #d5dbeb;
   --error: #a3162b;
+  --error-tint: #fbeef0;
   --sheet: #fffdf8;
   --lift: rgba(11, 20, 40, 0.5);
   --hatch: rgba(123, 30, 43, 0.07);
@@ -202,7 +203,7 @@ h1, h2, h3 { text-wrap: balance; font-family: var(--font-serif); font-weight: 50
 .sign-name { font-weight: 600; }
 .sign-role { color: var(--muted); }
 .stamp {
-  position: absolute; right: 0.75rem; bottom: 6.6rem; transform: rotate(-8deg);
+  justify-self: end; margin-top: -0.25rem; transform: rotate(-6deg);
   padding: 0.2rem 0.7rem; border: 2px solid var(--seal); color: var(--seal); opacity: 0.8;
   font-family: var(--font-serif); font-size: 1.125rem; font-weight: 700; pointer-events: none;
 }
@@ -219,7 +220,20 @@ h1, h2, h3 { text-wrap: balance; font-family: var(--font-serif); font-weight: 50
 .field:hover, .select:hover { background: var(--tint); }
 .field:focus-visible, .select:focus-visible { outline: 0; background: var(--paper); border-color: var(--seal); box-shadow: 0 0 0 2px var(--seal); }
 .field:disabled { opacity: 0.5; cursor: not-allowed; }
-.field[aria-invalid="true"] { border-color: var(--error); box-shadow: inset 4px 0 0 var(--error); }
+.field[aria-invalid="true"], .field[aria-invalid="true"]:hover {
+  border-color: var(--error); background: var(--error-tint);
+  box-shadow: 0 0 0 1px var(--error), inset 4px 0 0 var(--error);
+}
+.field[aria-invalid="true"]:focus-visible { background: var(--paper); box-shadow: 0 0 0 2px var(--error), inset 4px 0 0 var(--error); }
+.disc-group { grid-column: 1 / -1; max-width: 28rem; }
+.disc-pair { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.disc-pair .select { flex: 1 1 9rem; width: auto; min-width: 0; }
+.field-unit { position: relative; flex: 1 1 7rem; min-width: 0; }
+.field-unit .field { padding-right: 2.75rem; }
+.field-unit::after {
+  content: attr(data-unit); position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
+  font-weight: 600; color: var(--muted); pointer-events: none;
+}
 textarea.field { resize: vertical; }
 .select {
   appearance: none; padding-right: 2.25rem; cursor: pointer;
@@ -370,7 +384,10 @@ textarea.field { resize: vertical; }
 .facts { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .quick { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: end; }
 
+.at-wide { display: none; }
 @media (min-width: 1360px) {
+  .at-wide { display: inline; }
+  .at-narrow { display: none; }
   .split { grid-template-columns: minmax(0, 1fr) 29rem; }
   .split-aside { position: sticky; top: 1.5rem; max-height: calc(100vh - 9rem); overflow-y: auto; }
 }
@@ -440,6 +457,7 @@ textarea.field { resize: vertical; }
 
 @media (min-width: 641px) {
   .endnote { display: none; }
+  .rail-nav-home { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
