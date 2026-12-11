@@ -212,7 +212,7 @@ export default function BuilderPage() {
               )}
               {Object.entries(grouped).map(([cat, items]) => (
                 <div key={cat} className="service-group">
-                  <h3 className="group-title">{cat}</h3>
+                  {Object.keys(grouped).length > 1 && <h3 className="group-title">{cat}</h3>}
                   <div>
                     {items.map((s, i) => (
                       <div key={s.id} className={`row ${s.visible ? "" : "row-muted"}`}>
