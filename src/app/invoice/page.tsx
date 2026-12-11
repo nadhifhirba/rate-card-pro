@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
 import { ChevronDown, ChevronRight, FileDown, Plus } from "@/components/icons";
+import { Dock } from "@/components/dock";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { MAX_PRICE, MAX_QTY, rp, fmtDate } from "@/lib/format";
+import { MAX_PRICE, MAX_QTY, rp, fmtDate, localISO } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import type { Invoice, Quote } from "@/lib/store";
 
@@ -24,9 +25,10 @@ const statusTone: Record<Invoice["status"], string> = {
 
 const nextInvoiceNumber = (counter: number) => `INV-${String(counter + 1).padStart(3, "0")}`;
 
-const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+const toISODate = localISO;
 const defaultDueDate = () => {
   const d = new Date();
+  d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() + 7);
   return toISODate(d);
 };
@@ -451,27 +453,14 @@ export default function InvoicePage() {
             <span className="line-mask"><span className="line-rise">Invoice</span></span>
           </h1>
           <p className="band-lede fade-in">
-            Terbitkan invoice dari penawaran tersimpan, periksa pratinjau, lalu ekspor PDF. Nomor berikutnya {nextInvoiceNumber(invoiceCounter)}.
+            Terbitkan invoice dari penawaran, periksa pratinjau di samping. Nomor berikutnya&nbsp;{nextInvoiceNumber(invoiceCounter)}.
           </p>
-          <div className="band-row fade-in">
-            <div className="band-figure" aria-live="polite">
-              <span className="band-figure-label">Total</span>
-              <span className="band-figure-value">{f(numbers.total)}</span>
-            </div>
-            <div className="band-actions">
-              <button type="button" onClick={saveInvoice} disabled={!canSave} className="btn btn-light">
-                Simpan invoice
-              </button>
-              <button type="button" onClick={exportPdf} disabled={!canSave} className="btn btn-ghost-light">
-                <FileDown size={18} /> Ekspor PDF
-              </button>
-              {!canSave && <span className="band-reason">Belum bisa disimpan atau diekspor: {saveReason}</span>}
-            </div>
-          </div>
         </div>
       </header>
 
       <div className="page">
+      <div className="split">
+      <div className="split-form">
       <section className="clause">
         <span className="clause-no">Pasal 3.1</span>
         <div className="clause-body">
@@ -488,7 +477,7 @@ export default function InvoicePage() {
                 ))}
               </select>
             </div>
-            <ConfirmDelete name="draf invoice" label="Kosongkan" question="Kosongkan seluruh isian draf?" onConfirm={() => setDraft(blankDraft(invoiceCounter))} />
+            <ConfirmDelete name="draf invoice" label="Kosongkan" question="Kosongkan seluruh isian draf?" disabled={isPristine} onConfirm={() => setDraft(blankDraft(invoiceCounter))} />
           </div>
           {selectedQuote ? (
             <div className="note note-seal">
@@ -510,7 +499,7 @@ export default function InvoicePage() {
           <h2 className="mid">Klien</h2>
           <div className="grid-fields">
             <div>
-              <label className="label" htmlFor="c-name">Nama klien</label>
+              <label className="label" htmlFor="c-name">Nama klien<span className="req">wajib</span></label>
               <input id="c-name" className="field" placeholder="mis. Raka Pratama" value={draft.clientName} aria-invalid={clientTouched && !!clientErr} aria-describedby="c-name-err" onBlur={() => setClientTouched(true)} onChange={(e) => setDraft((cur) => ({ ...cur, clientName: e.target.value }))} />
               {clientTouched && clientErr && <p id="c-name-err" className="field-error">{clientErr}</p>}
             </div>
@@ -530,13 +519,15 @@ export default function InvoicePage() {
         <span className="clause-no">Pasal 3.3</span>
         <div className="clause-body">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "space-between" }}>
-            <h2 className="mid">Rincian item</h2>
-            <button type="button" onClick={addItem} className="btn">
-              <Plus size={18} /> Tambah item
-            </button>
+            <h2 className="mid">Rincian item<span className="req">minimal satu</span></h2>
+            {draft.items.length > 0 && (
+              <button type="button" onClick={addItem} className="btn">
+                <Plus size={18} /> Tambah item
+              </button>
+            )}
           </div>
           {draft.items.length === 0 ? (
-            <div className="note">Belum ada item. Pilih penawaran tersimpan atau tekan Tambah item.</div>
+            <div className="note"><p>Belum ada item. Pilih penawaran tersimpan di Pasal 3.1 atau tambah item sendiri.</p><button type="button" onClick={addItem} className="btn btn-primary"><Plus size={18} /> Tambah item</button></div>
           ) : (
             <div style={{ display: "grid", gap: "1.5rem" }}>
               {draft.items.map((item, index) => {
@@ -589,16 +580,16 @@ export default function InvoicePage() {
               <label className="label" htmlFor="d-type">Jenis diskon</label>
               <select id="d-type" className="select" value={draft.discountType} onChange={(e) => setDraft((cur) => ({ ...cur, discountType: e.target.value as "%" | "fixed" }))}>
                 <option value="%">Persen (%)</option>
-                <option value="fixed">Nominal</option>
+                <option value="fixed">Nominal (Rp)</option>
               </select>
             </div>
             <div>
               <label className="label" htmlFor="d-tax">PPN (%)</label>
               <input id="d-tax" className="field" inputMode="decimal" defaultValue={String(draft.taxRate)} key={`${draft.draftNumber}-${draft.quoteId}-t`} aria-invalid={!!taxErr} aria-describedby="d-tax-err" onChange={(e) => setDraft((cur) => ({ ...cur, taxRate: e.target.value.trim() === "" ? 0 : Number(e.target.value) }))} />
-              {taxErr && <p id="d-tax-err" className="field-error">{taxErr}</p>}
+              {taxErr ? <p id="d-tax-err" className="field-error">{taxErr}</p> : <p className="hint">Tarif PPN umum saat ini 11%.</p>}
             </div>
             <div>
-              <label className="label" htmlFor="d-due">Jatuh tempo</label>
+              <label className="label" htmlFor="d-due">Jatuh tempo<span className="req">wajib</span></label>
               <input id="d-due" className="field" type="date" value={draft.dueDate} aria-invalid={!!dueErr} aria-describedby="d-due-err" onChange={(e) => setDraft((cur) => ({ ...cur, dueDate: e.target.value }))} />
               {dueErr && <p id="d-due-err" className="field-error">{dueErr}</p>}
             </div>
@@ -610,6 +601,7 @@ export default function InvoicePage() {
         <span className="clause-no">Pasal 3.5</span>
         <div className="clause-body">
           <h2 className="mid">Rekening pembayaran</h2>
+          <p className="lede">Isi rekening bank, e-wallet, atau keduanya. Salah satu sudah cukup.</p>
           <div className="grid-fields">
             <div>
               <label className="label" htmlFor="b-name">Nama bank</label>
@@ -621,106 +613,101 @@ export default function InvoicePage() {
             </div>
             <div>
               <label className="label" htmlFor="b-holder">Nama pemilik rekening</label>
-              <input id="b-holder" className="field" value={draft.bankHolder} onChange={(e) => setDraft((cur) => ({ ...cur, bankHolder: e.target.value }))} />
+              <input id="b-holder" className="field" placeholder="mis. Dewi Kartika" value={draft.bankHolder} onChange={(e) => setDraft((cur) => ({ ...cur, bankHolder: e.target.value }))} />
             </div>
             <div>
               <label className="label" htmlFor="b-ew">E-wallet (OVO, DANA, GoPay)</label>
-              <input id="b-ew" className="field" value={draft.ewallets} onChange={(e) => setDraft((cur) => ({ ...cur, ewallets: e.target.value }))} />
+              <input id="b-ew" className="field" placeholder="mis. GoPay 0812 5550 1423" value={draft.ewallets} onChange={(e) => setDraft((cur) => ({ ...cur, ewallets: e.target.value }))} />
             </div>
           </div>
         </div>
       </section>
 
-      <section className="clause">
-        <span className="clause-no">Pasal 3.6</span>
-        <div className="clause-body">
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "space-between" }}>
-            <h2 className="mid">Pratinjau dokumen</h2>
-            <button type="button" onClick={() => setCollapsedPreview((v) => !v)} aria-expanded={!collapsedPreview} className="btn">
-              {collapsedPreview ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
-              {collapsedPreview ? "Buka" : "Tutup"}
-            </button>
-          </div>
-
-          {!collapsedPreview && (
-            <div className="page-preview">
-              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "1rem", borderBottom: "2px solid var(--ink)", paddingBottom: "1rem" }}>
-                <div>
-                  <p className="clause-title">{profile.name || "Nama bisnis Anda"}</p>
-                  <p style={{ color: "var(--muted)" }}>{profile.title || "Isi profil di halaman Tarif"}</p>
+      </div>
+      <aside className="split-aside" aria-label="Pratinjau dokumen">
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
+                  <h2 className="mid">Pratinjau, Pasal 3.6</h2>
+                  <button type="button" onClick={() => setCollapsedPreview((v) => !v)} aria-expanded={!collapsedPreview} className="btn">
+                    {collapsedPreview ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
+                    {collapsedPreview ? "Buka" : "Tutup"}
+                  </button>
                 </div>
-                <div style={{ textAlign: "right" }}>
-                  <p className="label" style={{ marginBottom: 0 }}>No. invoice</p>
-                  <p style={{ fontWeight: 600 }}>{previewInvoice.number}</p>
-                </div>
-              </div>
-
-              <div className="grid-fields">
-                <div>
-                  <p className="label">Ditagihkan kepada</p>
-                  <p style={{ fontWeight: 600 }}>{draft.clientName || "Nama klien"}</p>
-                  <p style={{ color: "var(--muted)" }}>{draft.clientCompany || "Nama perusahaan"}</p>
-                  <p style={{ whiteSpace: "pre-wrap" }}>{draft.clientAddress || "Alamat klien"}</p>
-                </div>
-                <div style={{ lineHeight: 1.7 }}>
-                  <div>Penawaran: {selectedQuote?.name || "Invoice manual"}</div>
-                  <div>Jatuh tempo: {fmtDate(draft.dueDate)}</div>
-                  <div>Status: {statusLabel[draft.status]}</div>
-                  <div>Tanggal: {fmtDate(toISODate(new Date(draft.createdAt)))}</div>
-                </div>
-              </div>
-
-              <div style={{ overflowX: "auto" }}>
-                <table className="ledger">
-                  <thead>
-                    <tr>
-                      <th scope="col">Item</th>
-                      <th scope="col" className="num">Kuantitas</th>
-                      <th scope="col" className="num">Harga satuan</th>
-                      <th scope="col" className="num">Jumlah harga</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {draft.items.length === 0 ? (
-                      <tr><td colSpan={4} style={{ color: "var(--muted)" }}>Belum ada item.</td></tr>
-                    ) : (
-                      draft.items.map((item, index) => (
-                        <tr key={`${item.serviceId}-${index}`}>
-                          <td>{item.serviceName}</td>
-                          <td className="num">{item.qty}</td>
-                          <td className="num">{f(item.unitPrice)}</td>
-                          <td className="num">{f(item.qty * item.unitPrice)}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="grid-fields" style={{ alignItems: "start" }}>
-                <div>
-                  <p className="label">Pembayaran</p>
-                  <div style={{ lineHeight: 1.7 }}>
-                    <div>Bank: {draft.bankName || "-"}</div>
-                    <div>Rekening: {draft.bankAccount || "-"}</div>
-                    <div>Atas nama: {draft.bankHolder || "-"}</div>
-                    <div>E-wallet: {draft.ewallets || "-"}</div>
+                {!collapsedPreview && (
+                  <div className="paper">
+                    <div className="paper-letterhead">
+                      <div>
+                        <p className="clause-title">{profile.name || "Nama bisnis Anda"}</p>
+                        <p className="paper-sub">{profile.title || "Isi profil di halaman Kartu Tarif"}</p>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <p className="paper-kind">Invoice</p>
+                        <p style={{ fontWeight: 600 }}>{previewInvoice.number}</p>
+                      </div>
+                    </div>
+                    <div className="paper-body">
+                      <div className="paper-meta">
+                        <div>
+                          <p className="label">Ditagihkan kepada</p>
+                          <p style={{ fontWeight: 600 }}>{draft.clientName || "Nama klien"}</p>
+                          <p style={{ color: "var(--muted)" }}>{draft.clientCompany || "Nama perusahaan"}</p>
+                          <p style={{ whiteSpace: "pre-wrap" }}>{draft.clientAddress || "Alamat klien"}</p>
+                        </div>
+                        <div style={{ lineHeight: 1.7 }}>
+                          <div>Penawaran: {selectedQuote?.name || "Invoice manual"}</div>
+                          <div>Tanggal: {fmtDate(toISODate(new Date(draft.createdAt)))}</div>
+                          <div>Jatuh tempo: {fmtDate(draft.dueDate)}</div>
+                          <div>Status: {statusLabel[draft.status]}</div>
+                        </div>
+                      </div>
+      
+                      <div style={{ overflowX: "auto" }}>
+                        <table className="ledger">
+                          <thead>
+                            <tr>
+                              <th scope="col">Item</th>
+                              <th scope="col" className="num">Kuantitas</th>
+                              <th scope="col" className="num">Harga satuan</th>
+                              <th scope="col" className="num">Jumlah harga</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {draft.items.length === 0 ? (
+                              <tr><td colSpan={4} style={{ color: "var(--muted)" }}>Belum ada item.</td></tr>
+                            ) : (
+                              draft.items.map((item, index) => (
+                                <tr key={index}>
+                                  <td>{item.serviceName}</td>
+                                  <td className="num">{item.qty}</td>
+                                  <td className="num">{f(item.unitPrice)}</td>
+                                  <td className="num">{f(item.qty * item.unitPrice)}</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+      
+                      <div className="recap" style={{ width: "100%" }}>
+                        <div className="recap-line"><span>Subtotal</span><span>{f(numbers.subtotal)}</span></div>
+                        <div className="recap-line"><span>Diskon {draft.discountType === "%" ? `(${draft.discount}%)` : "(nominal)"}</span><span>{numbers.discountValue > 0 ? "\u2212" : ""}{f(numbers.discountValue)}</span></div>
+                        <div className="recap-line"><span>PPN ({draft.taxRate}%)</span><span>{f(numbers.taxValue)}</span></div>
+                        <div className="recap-total"><span>Total</span><span>{f(numbers.total)}</span></div>
+                      </div>
+      
+                      <div className="paper-pay">
+                        <p className="label">Pembayaran</p>
+                        <div>Bank: {draft.bankName || "-"}</div>
+                        <div>Rekening: {draft.bankAccount || "-"}</div>
+                        <div>Atas nama: {draft.bankHolder || "-"}</div>
+                        <div>E-wallet: {draft.ewallets || "-"}</div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div className="recap" style={{ width: "100%" }}>
-                  <div className="recap-line"><span>Subtotal</span><span>{f(numbers.subtotal)}</span></div>
-                  <div className="recap-line"><span>Diskon</span><span>{f(numbers.discountValue)}</span></div>
-                  <div className="recap-line"><span>PPN</span><span>{f(numbers.taxValue)}</span></div>
-                  <div className="recap-total"><span>Total</span><span>{f(numbers.total)}</span></div>
-                </div>
-              </div>
+                )}
+              </aside>
             </div>
-          )}
 
-        </div>
-      </section>
-
-      <section className="clause">
+      <section className="clause clause-tight">
         <span className="clause-no">Pasal 3.7</span>
         <div className="clause-body" style={{ gap: "0.75rem" }}>
           <div>
@@ -783,6 +770,15 @@ export default function InvoicePage() {
         </div>
       </section>
       </div>
+
+      <Dock label="Total" value={f(numbers.total)} reason={canSave ? undefined : `Belum bisa disimpan atau diekspor: ${saveReason}`}>
+        <button type="button" onClick={saveInvoice} disabled={!canSave} className="btn btn-light">
+          Simpan invoice
+        </button>
+        <button type="button" onClick={exportPdf} disabled={!canSave} className="btn btn-ghost-light">
+          <FileDown size={18} /> Ekspor PDF
+        </button>
+      </Dock>
     </>
   );
 }

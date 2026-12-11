@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { Plus, Eye, EyeOff } from "@/components/icons";
+import { Plus, Eye, EyeOff, FileDown } from "@/components/icons";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { useStore } from "@/lib/store";
 import type { Service } from "@/lib/store";
@@ -25,7 +25,36 @@ export default function BuilderPage() {
   const [showAdd, setShowAdd] = useState(false);
   const [newService, setNewService] = useState(blank);
   const [touched, setTouched] = useState({ name: false, price: false });
-  const [editProfile, setEditProfile] = useState(false);
+  const importRef = useRef<HTMLInputElement>(null);
+  const [backupMsg, setBackupMsg] = useState("");
+
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify({ services, profile }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "kartu-tarif.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupMsg("Cadangan kartu-tarif.json diunduh.");
+  };
+
+  const importBackup = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data.services)) throw new Error("format");
+      data.services.forEach((sv: Service) => {
+        if (typeof sv.name === "string" && typeof sv.price === "number") {
+          addService({ id: "", name: sv.name, description: sv.description ?? "", price: sv.price, unit: sv.unit || "per proyek", category: sv.category || "Umum", visible: sv.visible !== false });
+        }
+      });
+      if (data.profile && typeof data.profile === "object") updateProfile(data.profile);
+      setBackupMsg("Cadangan dipulihkan.");
+    } catch {
+      setBackupMsg("Berkas tidak dapat dibaca. Pilih berkas kartu-tarif.json.");
+    }
+  };
 
   const nameErr = newService.name.trim() === "" ? "Isi nama layanan." : "";
   const priceErr = priceError(newService.price);
@@ -61,12 +90,12 @@ export default function BuilderPage() {
           <h1 className="display">
             <span className="line-mask"><span className="line-rise">Kartu Tarif</span></span>
           </h1>
-          <p className="band-lede fade-in">Layanan dan harga Anda. Hanya layanan yang tampil muncul di Penawaran.</p>
+          <p className="band-lede fade-in">Layanan dan harga Anda. Layanan yang disembunyikan tidak muncul di&nbsp;Penawaran.</p>
           <div className="band-actions fade-in">
             <button type="button" onClick={() => setShowAdd(!showAdd)} aria-expanded={showAdd} className="btn btn-light">
               <Plus size={18} /> Tambah layanan
             </button>
-            <span className="band-figure-label">{services.length} layanan, {services.filter((s) => s.visible).length} tampil</span>
+            <span className="band-figure-label">{services.length} layanan, {services.filter((s) => s.visible).length}&nbsp;ditampilkan</span>
           </div>
         </div>
       </header>
@@ -79,7 +108,7 @@ export default function BuilderPage() {
               <h2 className="mid">Layanan baru</h2>
               <div className="grid-fields">
                 <div>
-                  <label className="label" htmlFor="n-name">Nama layanan</label>
+                  <label className="label" htmlFor="n-name">Nama layanan<span className="req">wajib</span></label>
                   <input
                     id="n-name"
                     className="field"
@@ -99,7 +128,7 @@ export default function BuilderPage() {
               </div>
               <div className="grid-fields">
                 <div>
-                  <label className="label" htmlFor="n-price">Harga (Rp)</label>
+                  <label className="label" htmlFor="n-price">Harga (Rp)<span className="req">wajib</span></label>
                   <input
                     id="n-price"
                     className="field"
@@ -135,47 +164,29 @@ export default function BuilderPage() {
           <span className="clause-no">Pasal 1.1</span>
           <div className="clause-body">
             <h2 className="mid">Penyedia jasa</h2>
-            {editProfile ? (
-              <div style={{ display: "grid", gap: "1.25rem" }}>
-                <div className="grid-fields">
-                  <div>
-                    <label className="label" htmlFor="p-name">Nama</label>
-                    <input id="p-name" className="field" placeholder="mis. Dewi Kartika" value={profile.name} onChange={(e) => updateProfile({ name: e.target.value })} />
-                  </div>
-                  <div>
-                    <label className="label" htmlFor="p-title">Profesi</label>
-                    <input id="p-title" className="field" placeholder="mis. UI/UX Designer" value={profile.title} onChange={(e) => updateProfile({ title: e.target.value })} />
-                  </div>
+            <div style={{ display: "grid", gap: "1.25rem" }}>
+              <div className="grid-fields">
+                <div>
+                  <label className="label" htmlFor="p-name">Nama</label>
+                  <input id="p-name" className="field" placeholder="mis. Dewi Kartika" value={profile.name} onChange={(e) => updateProfile({ name: e.target.value })} />
                 </div>
                 <div>
-                  <label className="label" htmlFor="p-bio">Bio singkat</label>
-                  <textarea id="p-bio" className="field" rows={2} value={profile.bio} onChange={(e) => updateProfile({ bio: e.target.value })} />
-                </div>
-                <div className="grid-fields">
-                  <div>
-                    <label className="label" htmlFor="p-email">Email</label>
-                    <input id="p-email" className="field" placeholder="dewi@kartika.id" value={profile.email} aria-invalid={!!emailErr} aria-describedby="p-email-err" onChange={(e) => updateProfile({ email: e.target.value })} />
-                    {emailErr && <p id="p-email-err" className="field-error">{emailErr}</p>}
-                  </div>
-                  <div>
-                    <label className="label" htmlFor="p-phone">WhatsApp</label>
-                    <input id="p-phone" className="field" placeholder="0812 5550 1423" value={profile.phone} onChange={(e) => updateProfile({ phone: e.target.value })} />
-                  </div>
-                </div>
-                <div className="head-row" style={{ justifyContent: "flex-start" }}>
-                  <button type="button" onClick={() => setEditProfile(false)} disabled={!!emailErr} className="btn btn-primary">Simpan profil</button>
-                  {emailErr && <span className="hint">Belum bisa disimpan: perbaiki email.</span>}
+                  <label className="label" htmlFor="p-title">Profesi</label>
+                  <input id="p-title" className="field" placeholder="mis. UI/UX Designer" value={profile.title} onChange={(e) => updateProfile({ title: e.target.value })} />
                 </div>
               </div>
-            ) : (
-              <div className="head-row">
+              <div className="grid-fields">
                 <div>
-                  <p style={{ fontWeight: 600 }}>{profile.name || "Nama Anda belum diisi"}</p>
-                  <p style={{ color: "var(--muted)" }}>{profile.title || "Isi profil agar tampil di dokumen"}</p>
+                  <label className="label" htmlFor="p-email">Email</label>
+                  <input id="p-email" className="field" inputMode="email" placeholder="dewi@kartika.id" value={profile.email} aria-invalid={!!emailErr} aria-describedby="p-email-err" onChange={(e) => updateProfile({ email: e.target.value })} />
+                  {emailErr && <p id="p-email-err" className="field-error">{emailErr}</p>}
                 </div>
-                <button type="button" onClick={() => setEditProfile(true)} className="btn">Ubah profil</button>
+                <div>
+                  <label className="label" htmlFor="p-phone">WhatsApp</label>
+                  <input id="p-phone" className="field" inputMode="tel" placeholder="0812 5550 1423" value={profile.phone} onChange={(e) => updateProfile({ phone: e.target.value })} />
+                </div>
               </div>
-            )}
+            </div>
           </div>
         </section>
 
@@ -184,7 +195,12 @@ export default function BuilderPage() {
             <span className="clause-no">Pasal 1.2</span>
             <div className="clause-body">
               <h2 className="mid">Daftar layanan</h2>
-              <div className="note">Belum ada layanan. Tekan Tambah layanan di atas untuk mengisi Pasal 1.</div>
+              <div className="note">
+                <p>Belum ada layanan di Pasal 1. Tambahkan layanan pertama Anda, mis. desain, penulisan, atau konsultasi.</p>
+                <button type="button" className="btn btn-primary" onClick={() => { setShowAdd(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                  <Plus size={18} /> Tambah layanan
+                </button>
+              </div>
             </div>
           </section>
         )}
@@ -201,7 +217,7 @@ export default function BuilderPage() {
                     <div className="row-main" style={{ minWidth: 0 }}>
                       <p className="row-title">
                         {s.name}
-                        {!s.visible && <span style={{ marginLeft: "0.6rem", fontWeight: 400 }}>Disembunyikan</span>}
+                        {!s.visible && <span style={{ marginLeft: "0.6rem", fontWeight: 400 }}>(disembunyikan)</span>}
                       </p>
                       {s.description && <p style={{ color: "var(--muted)" }}>{s.description}</p>}
                       <p style={{ whiteSpace: "nowrap" }}>{rp(s.price)} / {s.unit}</p>
@@ -224,11 +240,25 @@ export default function BuilderPage() {
           </section>
         ))}
 
+        <section className="clause">
+          <span className="clause-no">Pasal 1.{(services.length === 0 ? 1 : Object.keys(grouped).length) + 2}</span>
+          <div className="clause-body">
+            <h2 className="mid">Cadangan data</h2>
+            <p className="lede">Data hanya tersimpan di peramban ini. Unduh cadangan agar tidak hilang saat data peramban dibersihkan.</p>
+            <div className="facts">
+              <button type="button" className="btn" onClick={exportBackup}><FileDown size={18} /> Unduh cadangan</button>
+              <button type="button" className="btn" onClick={() => importRef.current?.click()}>Pulihkan dari berkas</button>
+              <input ref={importRef} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-label="Berkas cadangan" onChange={(e) => { importBackup(e.target.files?.[0]); e.target.value = ""; }} />
+            </div>
+            {backupMsg && <p className="hint" role="status">{backupMsg}</p>}
+          </div>
+        </section>
+
         {services.length > 0 && (
           <section className="clause">
             <span className="clause-no">Lanjut</span>
             <div className="clause-body">
-              <Link href="/calculator" className="next-link">Hitung Penawaran, Pasal 2</Link>
+              <Link href="/calculator" className="next-link">Hitung Penawaran, Pasal&nbsp;2</Link>
             </div>
           </section>
         )}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { localISO, fmtDate } from "@/lib/format";
 
 const sections = [
   { href: "/builder", no: "Pasal 1", label: "Kartu Tarif" },
@@ -10,17 +11,14 @@ const sections = [
   { href: "/invoice", no: "Pasal 3", label: "Invoice" },
 ];
 
-const today = () =>
-  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date());
-
 export function Rail() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [date, setDate] = useState("10 Des 2026");
+  const [date, setDate] = useState("");
   const current = sections.find((s) => pathname.startsWith(s.href));
 
   useEffect(() => {
-    setDate(today());
+    setDate(fmtDate(localISO(new Date())));
   }, []);
 
   useEffect(() => {
@@ -33,7 +31,7 @@ export function Rail() {
         type="button"
         className="rail-menu"
         aria-expanded={open}
-        aria-controls="rail-panel"
+        aria-controls="rail-nav"
         onClick={() => setOpen((v) => !v)}
       >
         <span className="rail-menu-bars" aria-hidden="true" />
@@ -42,28 +40,26 @@ export function Rail() {
       <Link href="/" className="rail-mark">
         Kontrak
       </Link>
-      <p className="rail-section">{current ? `${current.no}, ${current.label}` : "Perjanjian tarif"}</p>
-      <p className="rail-date">{date}</p>
+      <p className="rail-section">{current ? `${current.no}, ${current.label}` : "Beranda"}</p>
 
-      {open && (
-        <nav id="rail-panel" className="rail-panel" aria-label="Daftar pasal">
-          <Link href="/" className="rail-link" aria-current={pathname === "/" ? "page" : undefined}>
-            <span className="rail-link-no">Awal</span>
-            <span className="rail-link-name">Beranda</span>
+      <nav id="rail-nav" className={`rail-nav${open ? " open" : ""}`} aria-label="Daftar pasal">
+        {sections.map((s) => (
+          <Link
+            key={s.href}
+            href={s.href}
+            className="rail-link"
+            aria-current={pathname.startsWith(s.href) ? "page" : undefined}
+          >
+            <span className="rail-link-no">{s.no}</span>
+            <span className="rail-link-name">{s.label}</span>
           </Link>
-          {sections.map((s) => (
-            <Link
-              key={s.href}
-              href={s.href}
-              className="rail-link"
-              aria-current={pathname.startsWith(s.href) ? "page" : undefined}
-            >
-              <span className="rail-link-no">{s.no}</span>
-              <span className="rail-link-name">{s.label}</span>
-            </Link>
-          ))}
-        </nav>
-      )}
+        ))}
+      </nav>
+
+      <div className="rail-foot">
+        <p className="rail-promise">Data tersimpan di peramban ini, tidak dikirim ke server.</p>
+        <p className="rail-date">{date || "\u00a0"}</p>
+      </div>
     </aside>
   );
 }

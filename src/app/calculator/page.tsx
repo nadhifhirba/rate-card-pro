@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Save } from "@/components/icons";
+import { Plus, Save } from "@/components/icons";
+import { Dock } from "@/components/dock";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { useStore } from "@/lib/store";
 import { MAX_PRICE, MAX_QTY, rp } from "@/lib/format";
@@ -74,20 +75,14 @@ export default function CalculatorPage() {
 
   const nameErr = quoteName.trim() === "" ? "Beri nama penawaran." : "";
   const hasQtyErr = Object.values(qtyErrors).some(Boolean);
-  const reason =
-    items.length === 0
-      ? "pilih minimal satu layanan."
-      : hasQtyErr
-        ? "perbaiki kuantitas yang salah."
-        : nameErr
-          ? "beri nama penawaran."
-          : discountErr
-            ? discountErr.toLowerCase()
-            : discOver
-              ? "diskon nominal melebihi subtotal."
-              : taxErr
-                ? taxErr.toLowerCase()
-                : "";
+  const reasonParts = [
+    nameErr ? "beri nama penawaran" : "",
+    items.length === 0 ? "pilih minimal satu layanan" : "",
+    hasQtyErr ? "perbaiki kuantitas yang salah" : "",
+    discountErr ? discountErr.toLowerCase().replace(/\.$/, "") : discOver ? "diskon nominal melebihi subtotal" : "",
+    taxErr ? taxErr.toLowerCase().replace(/\.$/, "") : "",
+  ].filter(Boolean);
+  const reason = reasonParts.length ? `${reasonParts.join("; ")}.` : "";
   const canSave = reason === "";
 
   const handleSave = () => {
@@ -114,19 +109,7 @@ export default function CalculatorPage() {
           <h1 className="display">
             <span className="line-mask"><span className="line-rise">Penawaran</span></span>
           </h1>
-          <p className="band-lede fade-in">Pilih layanan dari Kartu Tarif, atur kuantitasnya, lalu simpan.</p>
-          <div className="band-row fade-in">
-            <div className="band-figure" aria-live="polite">
-              <span className="band-figure-label">Total</span>
-              <span className="band-figure-value">{rp(grandTotal)}</span>
-            </div>
-            <div className="band-actions">
-              <button type="button" onClick={handleSave} disabled={!canSave} className="btn btn-light">
-                <Save size={18} /> {saved ? "Penawaran tersimpan" : "Simpan penawaran"}
-              </button>
-              {!canSave && <span className="band-reason">Belum bisa disimpan: {reason}</span>}
-            </div>
-          </div>
+          <p className="band-lede fade-in">Pilih layanan dari Kartu Tarif, atur kuantitasnya, lalu&nbsp;simpan.</p>
         </div>
       </header>
 
@@ -136,7 +119,7 @@ export default function CalculatorPage() {
           <div className="clause-body">
             <h2 className="mid">Nama penawaran</h2>
             <div>
-              <label className="label" htmlFor="quote-name">Nama proyek</label>
+              <label className="label" htmlFor="quote-name">Nama proyek<span className="req">wajib</span></label>
               <input
                 id="quote-name"
                 placeholder="mis. Redesain aplikasi Toko Anyar"
@@ -155,10 +138,11 @@ export default function CalculatorPage() {
         <section className="clause">
           <span className="clause-no">Pasal 2.2</span>
           <div className="clause-body" style={{ gap: "0.75rem" }}>
-            <h2 className="mid">Layanan yang dipilih</h2>
+            <h2 className="mid">Pilih layanan</h2>
             {visible.length === 0 ? (
               <div className="note">
-                Belum ada layanan yang tampil. Isi <Link href="/builder" className="link-inline">Kartu Tarif, Pasal 1</Link> lebih dulu.
+                <p>Belum ada layanan yang ditampilkan. Tambahkan layanan di Kartu Tarif, lalu kembali ke sini.</p>
+                <Link href="/builder" className="btn btn-primary"><Plus size={18} /> Tambah layanan</Link>
               </div>
             ) : (
               <div>
@@ -227,7 +211,7 @@ export default function CalculatorPage() {
                 <div>
                   <label className="label" htmlFor="tax">PPN (%)</label>
                   <input id="tax" inputMode="decimal" className="field" value={taxRate} aria-invalid={!!taxErr} aria-describedby="tax-err" onChange={(e) => { setTaxRate(e.target.value); setSaved(false); }} />
-                  {taxErr && <p id="tax-err" className="field-error">{taxErr}</p>}
+                  {taxErr ? <p id="tax-err" className="field-error">{taxErr}</p> : <p className="hint">Tarif PPN umum saat ini 11%.</p>}
                 </div>
               </div>
 
@@ -235,8 +219,8 @@ export default function CalculatorPage() {
                 <div className="recap-line"><span>Subtotal</span><span>{rp(subtotal)}</span></div>
                 {discAmt > 0 && (
                   <div className="recap-line">
-                    <span>Diskon {discountType === "%" ? `(${discNum}%)` : ""}</span>
-                    <span>-{rp(Math.min(discAmt, subtotal))}</span>
+                    <span>Diskon {discountType === "%" ? `(${discNum}%)` : "(nominal)"}</span>
+                    <span>{"−"}{rp(Math.min(discAmt, subtotal))}</span>
                   </div>
                 )}
                 {taxAmt > 0 && <div className="recap-line"><span>PPN ({taxNum}%)</span><span>{rp(taxAmt)}</span></div>}
@@ -251,7 +235,7 @@ export default function CalculatorPage() {
             <span className="clause-no">Lanjut</span>
             <div className="clause-body">
               <div className="note note-ok" role="status">Penawaran tersimpan.</div>
-              <Link href="/invoice" className="next-link">Terbitkan Invoice, Pasal 3</Link>
+              <Link href="/invoice" className="next-link">Terbitkan Invoice, Pasal&nbsp;3</Link>
             </div>
           </section>
         )}
@@ -285,6 +269,12 @@ export default function CalculatorPage() {
           </section>
         )}
       </div>
+
+      <Dock label="Total" value={rp(grandTotal)} reason={canSave ? undefined : `Belum bisa disimpan: ${reason}`}>
+        <button type="button" onClick={handleSave} disabled={!canSave} className="btn btn-light">
+          <Save size={18} /> {saved ? "Penawaran tersimpan" : "Simpan penawaran"}
+        </button>
+      </Dock>
     </>
   );
 }
