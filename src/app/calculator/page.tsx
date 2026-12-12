@@ -78,6 +78,8 @@ export default function CalculatorPage() {
   const shown = figuresValid ? lastGood.current : lastGood.current && lastGood.current.t.subtotal === live.subtotal ? lastGood.current : null;
   const grandTotal = shown ? shown.t.total : live.total;
   const savedRef = useRef<HTMLDivElement>(null);
+  const recapNo = items.length > 0 ? 3 : 0;
+  const savedNo = recapNo ? 4 : 3;
 
   const nameErr = quoteName.trim() === "" ? "Beri nama penawaran." : "";
   const hasQtyErr = Object.values(qtyErrors).some(Boolean);
@@ -202,7 +204,7 @@ export default function CalculatorPage() {
 
         {items.length > 0 && (
           <section className="clause">
-            <span className="clause-no">Pasal 2.3</span>
+            <span className="clause-no">Pasal 2.{recapNo}</span>
             <div className="clause-body">
               <h2 className="mid">Rincian biaya</h2>
               <div className="grid-fields">
@@ -261,7 +263,7 @@ export default function CalculatorPage() {
 
         {quotes.length > 0 && (
           <section className="clause">
-            <span className="clause-no">Pasal 2.4</span>
+            <span className="clause-no">Pasal 2.{savedNo}</span>
             <div className="clause-body" style={{ gap: "0.75rem" }}>
               <h2 className="mid">Penawaran tersimpan</h2>
               <div>
@@ -287,12 +289,14 @@ export default function CalculatorPage() {
       </div>
 
       <Dock
-        label={saved ? `Tersimpan: ${saved.name}` : "Total"}
+        label={saved ? `Penawaran tersimpan: ${saved.name}` : "Total"}
         value={saved ? rp(saved.total) : shown || figuresValid ? rp(grandTotal) : "Belum dihitung"}
         reason={saved ? "Pilih layanan lagi untuk menyusun penawaran berikutnya." : canSave ? undefined : `Belum bisa disimpan: ${reason}`}
       >
         <button type="button" onClick={handleSave} disabled={!canSave} className="btn btn-light">
-          <Save size={18} /> {saved ? "Tersimpan" : "Simpan"}<span className="dock-long">&nbsp;penawaran</span>
+          <Save size={18} />
+          <span className="dock-long">{saved ? "Penawaran tersimpan" : "Simpan penawaran"}</span>
+          <span className="dock-short">{saved ? "Tersimpan" : "Simpan"}</span>
         </button>
       </Dock>
     </>

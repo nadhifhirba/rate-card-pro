@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Eye, EyeOff, FileDown } from "@/components/icons";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { useStore } from "@/lib/store";
+import { SAMPLE_SERVICE, useStore } from "@/lib/store";
 import type { Service } from "@/lib/store";
 import { MAX_PRICE, rp } from "@/lib/format";
 import { MoneyInput } from "@/components/money-input";
@@ -145,7 +145,7 @@ export default function BuilderPage() {
             <div className="head-row">
               <h2 className="mid">Daftar layanan</h2>
               {!showAdd && (
-                <button type="button" className="btn" onClick={() => setShowAdd(true)}>
+                <button type="button" className="btn btn-primary" onClick={() => setShowAdd(true)}>
                   <Plus size={18} /> Tambah layanan
                 </button>
               )}
@@ -198,7 +198,7 @@ export default function BuilderPage() {
                 </div>
               </div>
               <div className="head-row" style={{ justifyContent: "flex-start" }}>
-                <button type="button" onClick={handleAdd} disabled={!valid} className="btn btn-primary">Tambah ke kartu tarif</button>
+                <button type="button" onClick={handleAdd} className="btn btn-primary">Tambah ke kartu tarif</button>
                 <button type="button" onClick={() => setShowAdd(false)} className="btn">Batal</button>
                 {reason && <span className="hint">Belum bisa ditambah: {reason.charAt(0).toLowerCase() + reason.slice(1)}</span>}
               </div>
@@ -206,8 +206,21 @@ export default function BuilderPage() {
               )}
 
               {services.length === 0 && !showAdd && (
-                <div className="note">
-                  <p>Belum ada layanan. Mulai dengan Tambah layanan, mis. untuk desain, penulisan, atau konsultasi.</p>
+                <div className="sample">
+                  <p className="hint">Belum ada layanan. Contoh baris di bawah bisa langsung dipakai lalu diubah harganya, atau tambah layanan Anda sendiri.</p>
+                  <div className="row row-sample">
+                    <span className="row-no">Contoh</span>
+                    <div className="row-main" style={{ minWidth: 0 }}>
+                      <p className="row-title">{SAMPLE_SERVICE.name}</p>
+                      <p style={{ color: "var(--muted)" }}>{SAMPLE_SERVICE.description}</p>
+                      <p style={{ whiteSpace: "nowrap" }}>{rp(SAMPLE_SERVICE.price)} / {SAMPLE_SERVICE.unit}</p>
+                    </div>
+                    <div className="row-actions">
+                      <button type="button" className="btn" onClick={() => addService({ id: "", ...SAMPLE_SERVICE })}>
+                        <Plus size={18} /> Pakai contoh ini
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
               {Object.entries(grouped).map(([cat, items]) => (

@@ -70,13 +70,22 @@ interface AppState {
   incrementCounter: () => number;
 }
 
+export const SAMPLE_SERVICE: Omit<Service, "id"> = {
+  name: "Desain logo",
+  description: "3 konsep awal, dua putaran revisi, berkas siap cetak",
+  price: 2400000,
+  unit: "per proyek",
+  category: "Umum",
+  visible: true,
+};
+
 let c = Date.now();
 const uid = () => `${++c}`;
 
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
-      services: [],
+      services: [{ ...SAMPLE_SERVICE, id: "contoh-1" }],
       profile: { name: "", title: "", bio: "", email: "", phone: "", photoUrl: "" },
       quotes: [],
       invoices: [],

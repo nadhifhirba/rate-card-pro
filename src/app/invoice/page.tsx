@@ -56,6 +56,20 @@ export default function InvoicePage() {
   const lastGood = useRef<{ t: Totals; discount: number; discountType: "%" | "fixed"; taxRate: number } | null>(null);
   const [mounted, setMounted] = useState(false);
   const [collapsedPreview, setCollapsedPreview] = useState(false);
+  const [view, setView] = useState<"form" | "preview">("form");
+  const switchRef = useRef<HTMLDivElement>(null);
+  const splitRef = useRef<HTMLDivElement>(null);
+  const showView = (next: "form" | "preview") => {
+    setView(next);
+    if (next === "preview") setCollapsedPreview(false);
+    requestAnimationFrame(() => {
+      const sw = switchRef.current;
+      const sp = splitRef.current;
+      if (!sw || !sp) return;
+      const target = sp.getBoundingClientRect().top + window.scrollY - sw.offsetHeight - (parseFloat(getComputedStyle(sw).top) || 0);
+      if (window.scrollY > target) window.scrollTo({ top: Math.max(0, target) });
+    });
+  };
   const [draft, setDraft] = useState(() => blankDraft(invoiceCounter));
   const [clientTouchedState, setClientTouchedState] = useState(false);
   const autoPicked = useRef(false);
@@ -460,13 +474,19 @@ export default function InvoicePage() {
             <span className="line-mask"><span className="line-rise">Invoice</span></span>
           </h1>
           <p className="band-lede fade-in">
-            Terbitkan invoice dari penawaran, lalu periksa pratinjau <span className="at-wide">di samping formulir</span><span className="at-narrow">di bawah formulir</span>. Nomor berikutnya&nbsp;{nextInvoiceNumber(invoiceCounter)}.
+            Terbitkan invoice dari penawaran, lalu periksa pratinjau <span className="at-wide">di samping formulir</span><span className="at-narrow">lewat tombol Pratinjau</span>. Nomor berikutnya&nbsp;{nextInvoiceNumber(invoiceCounter)}.
           </p>
         </div>
       </header>
 
       <div className="page">
-      <div className="split">
+      <div className="view-switch" role="group" aria-label="Tampilan halaman" ref={switchRef}>
+        <button type="button" className="view-btn" aria-pressed={view === "form"} onClick={() => showView("form")}>Formulir</button>
+        <button type="button" className="view-btn" aria-pressed={view === "preview"} onClick={() => showView("preview")}>
+          Pratinjau{shown && shown.t.total > 0 ? <span className="view-sum">&nbsp;{f(shown.t.total)}</span> : null}
+        </button>
+      </div>
+      <div className={`split split-view-${view}`} ref={splitRef}>
       <div className="split-form">
       <section className="clause">
         <span className="clause-no">Pasal 3.1</span>
@@ -674,7 +694,7 @@ export default function InvoicePage() {
       <aside className="split-aside" aria-label="Pratinjau dokumen">
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
                   <h2 className="mid">Pratinjau, Pasal 3.8</h2>
-                  <button type="button" onClick={() => setCollapsedPreview((v) => !v)} aria-expanded={!collapsedPreview} className="btn">
+                  <button type="button" onClick={() => setCollapsedPreview((v) => !v)} aria-expanded={!collapsedPreview} className="btn at-wide-flex">
                     {collapsedPreview ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
                     {collapsedPreview ? "Buka" : "Tutup"}
                   </button>
@@ -852,7 +872,8 @@ export default function InvoicePage() {
         reason={canSave ? undefined : `Belum bisa disimpan atau diekspor: ${saveReason}`}
       >
         <button type="button" onClick={saveInvoice} disabled={!canSave} className="btn btn-light">
-          Simpan<span className="dock-long">&nbsp;invoice</span>
+          <span className="dock-long">Simpan invoice</span>
+          <span className="dock-short">Simpan</span>
         </button>
         <button type="button" onClick={exportPdf} disabled={!canSave} className="btn btn-ghost-light" aria-label="Ekspor PDF">
           <FileDown size={18} /> PDF
