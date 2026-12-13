@@ -11,7 +11,7 @@ import { Rail } from "@/components/rail";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  appleWebApp: { capable: true, title: 'Kontrak' },
+  appleWebApp: { capable: true, title: 'Kontrak', statusBarStyle: 'default' },
   icons: { apple: '/icons/apple-touch-icon.png' },
   title: "Kontrak — kartu tarif, penawaran, dan invoice untuk freelancer",
   description:
