@@ -19,7 +19,7 @@ const clauses = [
     href: "/invoice",
     no: "Pasal 3",
     title: "Invoice",
-    desc: "Ubah penawaran jadi invoice, ekspor PDF, lalu kirim ke klien.",
+    desc: "Ubah penawaran jadi invoice, lalu ekspor sebagai PDF.",
   },
 ];
 
@@ -96,17 +96,8 @@ export default function Home() {
                 <p className="sign-name">Dewi Kartika</p>
                 <p className="sign-role">Penyedia jasa</p>
               </div>
-              <div>
-                <div className="sign-line sign-line-2" aria-hidden="true">
-                  <svg viewBox="0 0 120 52" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path pathLength="1" d="M8 40 C8 12 18 8 28 14 C36 20 22 30 14 30 C30 30 40 38 52 22 C58 14 62 34 72 30 C82 26 84 12 92 14 C100 16 96 34 112 36" />
-                  </svg>
-                </div>
-                <p className="sign-name">Raka Pratama</p>
-                <p className="sign-role">Klien, PT&nbsp;Toko&nbsp;Anyar</p>
-              </div>
             </div>
-            <span className="stamp" aria-hidden="true">Ditandatangani</span>
+            <span className="stamp" aria-hidden="true">Siap PDF</span>
           </figure>
         </div>
       </header>
@@ -126,7 +117,7 @@ export default function Home() {
           ))}
         </nav>
         <section className="closing" aria-label="Penutup">
-          <h2 className="mid">Ditandatangani di peramban Anda</h2>
+          <h2 className="mid">Disusun di peramban Anda</h2>
           <p>Tidak perlu akun. Mulai dari Kartu Tarif, selesai dengan invoice PDF.</p>
           <div>
             <Link href="/builder" className="btn btn-primary">Isi Kartu Tarif</Link>

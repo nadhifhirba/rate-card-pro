@@ -495,7 +495,7 @@ export default function InvoicePage() {
           {!profile.name.trim() && <p className="lede">Nama Anda tampil di kepala invoice. Isian ini juga mengisi profil di Kartu Tarif.</p>}
           <div className="grid-fields">
             <div>
-              <label className="label" htmlFor="k-name">Nama Anda atau bisnis<span className="req">wajib</span></label>
+              <label className="label" htmlFor="k-name">Nama atau bisnis<span className="req">wajib</span></label>
               <input id="k-name" className="field" placeholder="mis. Dewi Kartika" value={profile.name} aria-invalid={profileTouched && !!profileErr} aria-describedby="k-name-err" onBlur={() => setProfileTouched(true)} onChange={(e) => updateProfile({ name: e.target.value })} />
               {profileTouched && profileErr && <p id="k-name-err" className="field-error">{profileErr}</p>}
             </div>

@@ -100,9 +100,6 @@ export default function BuilderPage() {
           </h1>
           <p className="band-lede fade-in">Layanan dan harga Anda. Layanan yang disembunyikan tidak muncul di&nbsp;Penawaran.</p>
           <div className="band-actions fade-in">
-            <button type="button" onClick={() => setShowAdd(!showAdd)} aria-expanded={showAdd} className="btn btn-light">
-              <Plus size={18} /> Tambah layanan
-            </button>
             <span className="band-figure-label">{services.length} layanan, {services.filter((s) => s.visible).length}&nbsp;ditampilkan</span>
           </div>
         </div>
@@ -198,7 +195,7 @@ export default function BuilderPage() {
                 </div>
               </div>
               <div className="head-row" style={{ justifyContent: "flex-start" }}>
-                <button type="button" onClick={handleAdd} className="btn btn-primary">Tambah ke kartu tarif</button>
+                <button type="button" onClick={handleAdd} aria-disabled={!valid} className="btn btn-primary">Tambah ke kartu tarif</button>
                 <button type="button" onClick={() => setShowAdd(false)} className="btn">Batal</button>
                 {reason && <span className="hint">Belum bisa ditambah: {reason.charAt(0).toLowerCase() + reason.slice(1)}</span>}
               </div>

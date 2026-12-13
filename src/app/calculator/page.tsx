@@ -227,10 +227,11 @@ export default function CalculatorPage() {
                   {taxErr ? <p id="tax-err" className="field-error">{taxErr}</p> : <p className="hint">Tarif PPN umum saat ini 11%.</p>}
                 </div>
               </div>
+              {shown && !figuresValid && <p className="recap-note">Angka di bawah memakai isian terakhir yang benar. Perbaiki kolom yang ditandai merah untuk menghitung ulang.</p>}
+              {!shown && <p className="recap-note">Total muncul setelah kolom yang ditandai merah diperbaiki.</p>}
 
               {shown ? (
                 <div className={`recap${figuresValid ? "" : " recap-frozen"}`} aria-live="polite">
-                  {!figuresValid && <p className="recap-note">Angka ini memakai isian terakhir yang benar. Perbaiki kolom yang ditandai merah untuk menghitung ulang.</p>}
                   <div className="recap-line"><span>Subtotal</span><span>{rp(shown.t.subtotal)}</span></div>
                   {shown.t.discount > 0 && (
                     <div className="recap-line">
@@ -244,7 +245,6 @@ export default function CalculatorPage() {
               ) : (
                 <div className="recap recap-frozen" aria-live="polite">
                   <div className="recap-line"><span>Subtotal</span><span>{rp(live.subtotal)}</span></div>
-                  <p className="recap-note">Total muncul setelah kolom yang ditandai merah diperbaiki.</p>
                 </div>
               )}
             </div>

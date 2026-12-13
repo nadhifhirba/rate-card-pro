@@ -27,6 +27,7 @@
 
 * { box-sizing: border-box; }
 html { background: var(--paper); overflow-x: clip; scroll-padding-bottom: 7rem; }
+html:has(.dock-reason) { scroll-padding-bottom: 10rem; }
 body {
   --font-serif: "Newsreader Variable", "Newsreader", "Times New Roman", serif;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
@@ -107,6 +108,8 @@ h1, h2, h3 { text-wrap: balance; font-family: var(--font-serif); font-weight: 50
 
 .main { margin-left: var(--rail); min-height: 100vh; display: flex; flex-direction: column; }
 .endnote { margin-top: auto; padding: 2.5rem 3rem 2rem; font-size: 1rem; color: var(--muted); }
+.main:has(> .dock) > .endnote { margin-top: 0; padding-bottom: 1.5rem; }
+.main:has(> .dock) > .page { margin-bottom: 2rem; }
 
 /* ── Title band ── */
 .band {
@@ -202,7 +205,6 @@ h1, h2, h3 { text-wrap: balance; font-family: var(--font-serif); font-weight: 50
 .sign-line { position: relative; height: 3.5rem; border-bottom: 1px solid var(--ink); color: var(--pen); }
 .sign-line svg { position: absolute; left: 0; bottom: 2px; width: 7.5rem; height: 3.25rem; }
 .sign-line path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ink 1.1s 0.6s ease forwards; }
-.sign-line-2 path { animation-delay: 1.2s; }
 @keyframes ink { to { stroke-dashoffset: 0; } }
 .sign-name { font-weight: 600; }
 .sign-role { color: var(--muted); }
@@ -357,6 +359,7 @@ textarea.field { resize: vertical; }
 .service-group { display: grid; gap: 0.5rem; }
 .group-title { font-family: var(--font-sans); font-size: 1rem; font-weight: 600; color: var(--muted); }
 .recap-frozen .recap-line, .recap-frozen .recap-total { color: var(--muted); }
+.clause-body > .recap-note { max-width: 36rem; }
 .recap-note { padding: 0.5rem 0.75rem; border-left: 4px solid var(--error); background: var(--error-tint); font-size: 0.9375rem; color: var(--ink); }
 .paper-ask { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 600; color: var(--paper); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; }
 .paper-empty { color: var(--placeholder); font-style: italic; }
@@ -400,9 +403,9 @@ textarea.field { resize: vertical; }
 .paper-pay .k { font-weight: 600; }
 
 .dock {
-  position: sticky; bottom: 0; z-index: 20;
+  position: sticky; bottom: 0; z-index: 20; order: 1;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem;
-  margin-top: 2rem; padding: 0.9rem 3rem;
+  margin-top: auto; padding: 0.9rem 3rem;
   background: var(--ink); color: var(--paper); border-top: 4px double var(--seal);
 }
 .dock-fig { display: grid; line-height: 1.2; }
