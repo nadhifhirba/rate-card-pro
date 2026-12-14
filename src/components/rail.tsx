@@ -7,6 +7,7 @@ import { todayWIB, fmtDate } from "@/lib/format";
 import { Mark, Wordmark } from "@/components/logo";
 
 const sections = [
+  { href: "/", no: "Mukadimah", label: "Beranda" },
   { href: "/builder", no: "Pasal 1", label: "Kartu Tarif" },
   { href: "/calculator", no: "Pasal 2", label: "Penawaran" },
   { href: "/invoice", no: "Pasal 3", label: "Invoice" },
@@ -16,7 +17,8 @@ export function Rail() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState("");
-  const current = sections.find((s) => pathname.startsWith(s.href));
+  const isOn = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const current = sections.find((s) => s.href !== "/" && isOn(s.href));
 
   useEffect(() => {
     setDate(fmtDate(todayWIB()));
@@ -44,13 +46,13 @@ export function Rail() {
       </Link>
       <p className="rail-section">{current ? `${current.no}, ${current.label}` : "Beranda"}</p>
 
-      <nav id="rail-nav" className={`rail-nav${open ? " open" : ""}${pathname === "/" ? " rail-nav-home" : ""}`} aria-label="Daftar pasal">
+      <nav id="rail-nav" className={`rail-nav${open ? " open" : ""}`} aria-label="Daftar pasal">
         {sections.map((s) => (
           <Link
             key={s.href}
             href={s.href}
             className="rail-link"
-            aria-current={pathname.startsWith(s.href) ? "page" : undefined}
+            aria-current={isOn(s.href) ? "page" : undefined}
           >
             <span className="rail-link-no">{s.no}</span>
             <span className="rail-link-name">{s.label}</span>

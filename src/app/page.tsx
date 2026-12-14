@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "@/components/icons";
 import { rp } from "@/lib/format";
@@ -33,6 +34,8 @@ const discount = Math.round(subtotal * 0.05);
 const tax = Math.round((subtotal - discount) * 0.11);
 const total = subtotal - discount + tax;
 
+export const metadata: Metadata = { title: { absolute: "Beranda · Kontrak" } };
+
 export default function Home() {
   return (
     <>
@@ -58,12 +61,11 @@ export default function Home() {
           <figure className="excerpt fade-in" aria-label="Contoh perjanjian tarif">
             <div className="excerpt-head">
               <div>
-                <span className="excerpt-tag">Contoh</span>
-                <p className="doc-ref">KTR/XII/2026/014 · 11 Desember 2026</p>
+                <span className="excerpt-tag">Contoh, bukan data Anda</span>
+                <p className="doc-ref">PNW/XII/2026/014 · 11 Desember 2026</p>
               </div>
-              <span className="materai" aria-hidden="true">Meterai<br />10.000</span>
             </div>
-            <p className="clause-title">Kartu Tarif: redesain aplikasi Toko&nbsp;Anyar</p>
+            <p className="clause-title">Penawaran: redesain aplikasi Toko&nbsp;Anyar</p>
             <table className="ledger">
               <thead>
                 <tr>
@@ -72,8 +74,8 @@ export default function Home() {
                 </tr>
               </thead>
               <tbody>
-                {sample.map((i) => (
-                  <tr key={i.name}>
+                {sample.map((i, n) => (
+                  <tr key={i.name} className="ledger-in" style={{ animationDelay: `${0.55 + n * 0.12}s` }}>
                     <td>{i.name}</td>
                     <td className="num">{rp(i.qty * i.price)}</td>
                   </tr>
@@ -86,16 +88,9 @@ export default function Home() {
               <div className="recap-line"><span>PPN (11%)</span><span>{rp(tax)}</span></div>
               <div className="recap-total"><span>Total</span><span>{rp(total)}</span></div>
             </div>
-            <div className="sign-grid">
-              <div>
-                <div className="sign-line" aria-hidden="true">
-                  <svg viewBox="0 0 120 52" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path pathLength="1" d="M6 38 C12 8 22 6 24 22 C26 38 30 40 36 24 C40 14 46 14 46 26 C46 38 56 36 62 22 C66 14 72 30 80 28 C92 26 100 12 114 10" />
-                  </svg>
-                </div>
-                <p className="sign-name">Dewi Kartika</p>
-                <p className="sign-role">Penyedia jasa</p>
-              </div>
+            <div className="excerpt-pay">
+              <p className="label">Pembayaran</p>
+              <p>BCA 123 456 7890 a.n. Dewi Kartika, jatuh tempo 14 hari.</p>
             </div>
             <span className="stamp" aria-hidden="true">Siap PDF</span>
           </figure>

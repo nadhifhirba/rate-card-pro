@@ -70,14 +70,28 @@ interface AppState {
   incrementCounter: () => number;
 }
 
-export const SAMPLE_SERVICE: Omit<Service, "id"> = {
-  name: "Desain logo",
-  description: "3 konsep awal, dua putaran revisi, berkas siap cetak",
-  price: 2400000,
-  unit: "per proyek",
-  category: "Umum",
-  visible: true,
-};
+export const SAMPLE_SERVICES: Omit<Service, "id">[] = [
+  {
+    name: "Desain antarmuka aplikasi",
+    description: "12 layar, prototipe yang bisa diklik, dua putaran revisi",
+    price: 7200000,
+    unit: "per proyek",
+    category: "Umum",
+    visible: true,
+  },
+  {
+    name: "Sistem komponen dan panduan gaya",
+    description: "Komponen, warna, dan tipografi siap dipakai developer",
+    price: 2400000,
+    unit: "per proyek",
+    category: "Umum",
+    visible: true,
+  },
+];
+
+export const SAMPLE_SERVICE = SAMPLE_SERVICES[0];
+
+const seeded = () => SAMPLE_SERVICES.map((sv, i) => ({ ...sv, id: `contoh-${i + 1}` }));
 
 let c = Date.now();
 const uid = () => `${++c}`;
@@ -85,7 +99,7 @@ const uid = () => `${++c}`;
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
-      services: [{ ...SAMPLE_SERVICE, id: "contoh-1" }],
+      services: seeded(),
       profile: { name: "", title: "", bio: "", email: "", phone: "", photoUrl: "" },
       quotes: [],
       invoices: [],
@@ -110,6 +124,16 @@ export const useStore = create<AppState>()(
       removeInvoice: (id) => set((st) => ({ invoices: st.invoices.filter((i) => i.id !== id) })),
       incrementCounter: () => { const n = get().invoiceCounter + 1; set({ invoiceCounter: n }); return n; },
     }),
-    { name: "rate-card-pro" }
+    {
+      name: "rate-card-pro",
+      version: 1,
+      migrate: (persisted, version) => {
+        const st = persisted as Partial<AppState>;
+        const onlyOldSample =
+          st.services?.length === 1 && st.services[0].id === "contoh-1" && st.services[0].name === "Desain logo";
+        if (version < 1 && (!st.services || st.services.length === 0 || onlyOldSample)) return { ...st, services: seeded() };
+        return st;
+      },
+    }
   )
 );

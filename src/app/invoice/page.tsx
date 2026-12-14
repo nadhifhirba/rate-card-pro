@@ -783,6 +783,13 @@ export default function InvoicePage() {
                         </div>
                       )}
 
+                      {shown && shown.t.total > 5_000_000 ? (
+                        <div className="paper-meterai">
+                          <span className="materai" aria-hidden="true">Meterai<br />10.000</span>
+                          <p>Tagihan di atas Rp5 juta: tempel meterai Rp10.000 saat invoice ditandatangani.</p>
+                        </div>
+                      ) : null}
+
                       <div className="paper-pay">
                         <p className="label">Pembayaran</p>
                         <div>Bank: {draft.bankName || "-"}</div>
