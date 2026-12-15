@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { todayWIB, fmtDate } from "@/lib/format";
 import { Lockup } from "@/components/logo";
+import { useStore } from "@/lib/store";
 
 const sections = [
   { href: "/", no: "Mukadimah", label: "Beranda" },
@@ -19,6 +20,12 @@ export function Rail() {
   const [date, setDate] = useState("");
   const isOn = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   const current = sections.find((s) => s.href !== "/" && isOn(s.href));
+  const nServices = useStore((s) => s.services.filter((x) => x.visible).length);
+  const nQuotes = useStore((s) => s.quotes.length);
+  const nInvoices = useStore((s) => s.invoices.length);
+  const counts: Record<string, string> = date
+    ? { "/builder": `${nServices} layanan`, "/calculator": `${nQuotes} tersimpan`, "/invoice": `${nInvoices} terbit` }
+    : {};
 
   useEffect(() => {
     setDate(fmtDate(todayWIB()));
@@ -55,6 +62,7 @@ export function Rail() {
           >
             <span className="rail-link-no">{s.no}</span>
             <span className="rail-link-name">{s.label}</span>
+            {counts[s.href] && <span className="rail-link-count">{counts[s.href]}</span>}
           </Link>
         ))}
       </nav>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Plus, Eye, EyeOff, FileDown } from "@/components/icons";
+import { Plus, Eye, EyeOff, FileDown, Edit3 } from "@/components/icons";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { SAMPLE_SERVICE, useStore } from "@/lib/store";
 import type { Service } from "@/lib/store";
@@ -28,6 +28,19 @@ export default function BuilderPage() {
   const nameRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const [backupMsg, setBackupMsg] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
+  const [draft, setDraft] = useState(blank);
+  const editErr = draft.name.trim() === "" ? "Isi nama layanan." : priceError(draft.price);
+
+  const startEdit = (s: Service) => {
+    setEditId(s.id);
+    setDraft({ name: s.name, description: s.description, price: String(s.price), unit: s.unit, category: s.category });
+  };
+  const saveEdit = () => {
+    if (!editId || editErr) return;
+    updateService(editId, { ...draft, name: draft.name.trim(), price: Number(draft.price) });
+    setEditId(null);
+  };
 
   const exportBackup = () => {
     const blob = new Blob([JSON.stringify({ services, profile }, null, 2)], { type: "application/json" });
@@ -225,6 +238,38 @@ export default function BuilderPage() {
                   {Object.keys(grouped).length > 1 && <h3 className="group-title">{cat}</h3>}
                   <div>
                     {items.map((s, i) => (
+                      editId === s.id ? (
+                      <div key={s.id} className="row row-edit">
+                        <span className="row-no">{String(i + 1).padStart(2, "0")}</span>
+                        <div className="row-main edit-fields" style={{ minWidth: 0 }}>
+                          <div className="grid-fields">
+                            <div>
+                              <label className="label" htmlFor={`e-name-${s.id}`}>Nama layanan</label>
+                              <input id={`e-name-${s.id}`} className="field" autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+                            </div>
+                            <div>
+                              <label className="label" htmlFor={`e-desc-${s.id}`}>Deskripsi</label>
+                              <input id={`e-desc-${s.id}`} className="field" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+                            </div>
+                          </div>
+                          <div className="grid-fields">
+                            <div>
+                              <label className="label" htmlFor={`e-price-${s.id}`}>Harga</label>
+                              <MoneyInput id={`e-price-${s.id}`} digits={draft.price} aria-invalid={!!priceError(draft.price)} onDigits={(d) => setDraft({ ...draft, price: d })} />
+                            </div>
+                            <div>
+                              <label className="label" htmlFor={`e-unit-${s.id}`}>Satuan</label>
+                              <input id={`e-unit-${s.id}`} className="field" value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value })} />
+                            </div>
+                          </div>
+                          {editErr && <p className="field-error" role="status">{editErr}</p>}
+                        </div>
+                        <div className="row-actions">
+                          <button type="button" className="btn btn-primary" aria-disabled={!!editErr} onClick={saveEdit}>Simpan</button>
+                          <button type="button" className="btn" onClick={() => setEditId(null)}>Batal</button>
+                        </div>
+                      </div>
+                      ) : (
                       <div key={s.id} className={`row ${s.visible ? "" : "row-muted"}`}>
                         <span className="row-no">{String(i + 1).padStart(2, "0")}</span>
                         <div className="row-main" style={{ minWidth: 0 }}>
@@ -244,9 +289,13 @@ export default function BuilderPage() {
                           >
                             {s.visible ? <Eye size={18} /> : <EyeOff size={18} />} {s.visible ? "Sembunyikan" : "Tampilkan"}
                           </button>
+                          <button type="button" className="btn" onClick={() => startEdit(s)} aria-label={`Ubah ${s.name}`}>
+                            <Edit3 size={18} /> Ubah
+                          </button>
                           <ConfirmDelete name={s.name} onConfirm={() => removeService(s.id)} />
                         </div>
                       </div>
+                      )
                     ))}
                   </div>
                 </div>

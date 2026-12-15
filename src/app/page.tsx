@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "@/components/icons";
 import { rp } from "@/lib/format";
+import { HomeLive } from "@/components/home-live";
 
 const clauses = [
   {
@@ -55,10 +56,11 @@ export default function Home() {
               <Link href="/builder" className="btn btn-light hero-cta">
                 Mulai isi Kartu&nbsp;Tarif <ArrowRight size={20} />
               </Link>
+              <a href="#contoh" className="hero-alt">Lihat contoh penawaran</a>
             </div>
           </div>
 
-          <figure className="excerpt fade-in" aria-label="Contoh perjanjian tarif">
+          <figure id="contoh" className="excerpt fade-in" aria-label="Contoh perjanjian tarif">
             <div className="excerpt-head">
               <div>
                 <span className="excerpt-tag">Contoh, bukan data Anda</span>
@@ -90,7 +92,7 @@ export default function Home() {
             </div>
             <div className="excerpt-pay">
               <p className="label">Pembayaran</p>
-              <p>BCA 123 456 7890 a.n. Dewi Kartika, jatuh tempo 14 hari.</p>
+              <p>BCA 000 000 0000 a.n. Dewi Kartika, jatuh tempo 14 hari.</p>
             </div>
             <span className="stamp" aria-hidden="true">Siap PDF</span>
           </figure>
@@ -111,13 +113,7 @@ export default function Home() {
             </Link>
           ))}
         </nav>
-        <section className="closing" aria-label="Penutup">
-          <h2 className="mid">Disusun di peramban Anda</h2>
-          <p>Tidak perlu akun. Mulai dari Kartu Tarif, selesai dengan invoice PDF.</p>
-          <div>
-            <Link href="/builder" className="btn btn-primary">Isi Kartu Tarif</Link>
-          </div>
-        </section>
+        <HomeLive />
       </div>
     </>
   );
