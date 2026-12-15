@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { todayWIB, fmtDate } from "@/lib/format";
-import { Mark, Wordmark } from "@/components/logo";
+import { Lockup } from "@/components/logo";
 
 const sections = [
   { href: "/", no: "Mukadimah", label: "Beranda" },
@@ -41,8 +41,7 @@ export function Rail() {
         <span className="sr-only">{open ? "Tutup daftar pasal" : "Buka daftar pasal"}</span>
       </button>
       <Link href="/" className="rail-mark" aria-label="Kontrak, ke beranda">
-        <Mark />
-        <Wordmark />
+        <Lockup />
       </Link>
       <p className="rail-section">{current ? `${current.no}, ${current.label}` : "Beranda"}</p>
 
