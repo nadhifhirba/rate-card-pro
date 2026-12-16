@@ -1,3 +1,4 @@
+import pkg from "../../package.json";
 import type { Metadata, Viewport } from "next";
 import { SwRegister } from '@/components/sw-register';
 import type { ReactNode } from "react";
@@ -25,6 +26,8 @@ export const viewport: Viewport = {
   themeColor: "#14213d",
 };
 
+const UPDATED = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date());
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="id">
@@ -36,7 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <Rail />
         <main id="content" tabIndex={-1} className="main">
           {children}
-          <p className="endnote">Data tersimpan di peramban ini, tidak dikirim ke server.</p>
+          <p className="endnote">Kontrak versi {pkg.version} · diperbarui {UPDATED}</p>
         </main>
       </body>
     </html>

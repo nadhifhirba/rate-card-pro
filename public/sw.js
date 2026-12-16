@@ -1,5 +1,5 @@
 // Bump VERSION whenever icons or the offline page change; they are cached until it moves.
-const VERSION = 'rate-card-pro-v8';
+const VERSION = 'rate-card-pro-v9';
 const SHELL = ['/', '/offline'];
 
 self.addEventListener('install', (event) => {

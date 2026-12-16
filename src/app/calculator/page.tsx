@@ -163,7 +163,7 @@ export default function CalculatorPage() {
                   const err = on ? qtyErrors[s.id] : "";
                   return (
                     <div key={s.id} style={{ borderTop: "1px solid var(--rule)" }}>
-                      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "start" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "stretch", background: on ? "var(--tint)" : undefined }}>
                         <button
                           type="button"
                           aria-pressed={on}
