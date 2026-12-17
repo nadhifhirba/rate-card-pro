@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
-import { rp } from "@/lib/format";
+import { rp, unitNoun } from "@/lib/format";
 
 export function HomeLive() {
   const services = useStore((s) => s.services);
@@ -25,7 +25,7 @@ export function HomeLive() {
         {(ready ? shown.slice(0, 4) : []).map((s) => (
           <li key={s.id}>
             <span className="live-name">{s.name}</span>
-            <span className="live-price">{rp(s.price)}<small> {s.unit}</small></span>
+            <span className="live-price">{rp(s.price)}<small> per&nbsp;{unitNoun(s.unit)}</small></span>
           </li>
         ))}
         {ready && shown.length === 0 && <li className="live-empty">Belum ada layanan yang tampil.</li>}

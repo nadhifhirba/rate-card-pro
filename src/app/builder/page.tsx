@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Plus, Eye, EyeOff, FileDown, Edit3 } from "@/components/icons";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { Plus, FileDown, Edit3 } from "@/components/icons";
+import { RowMenu } from "@/components/row-menu";
 import { SAMPLE_SERVICE, useStore } from "@/lib/store";
 import type { Service } from "@/lib/store";
-import { MAX_PRICE, rp } from "@/lib/format";
+import { MAX_PRICE, priceLine } from "@/lib/format";
 import { MoneyInput } from "@/components/money-input";
 
 const blank = { name: "", description: "", price: "", unit: "per proyek", category: "Umum" };
@@ -223,7 +223,7 @@ export default function BuilderPage() {
                     <div className="row-main" style={{ minWidth: 0 }}>
                       <p className="row-title">{SAMPLE_SERVICE.name}</p>
                       <p style={{ color: "var(--muted)" }}>{SAMPLE_SERVICE.description}</p>
-                      <p style={{ whiteSpace: "nowrap" }}>{rp(SAMPLE_SERVICE.price)} / {SAMPLE_SERVICE.unit}</p>
+                      <p style={{ whiteSpace: "nowrap" }}>{priceLine(SAMPLE_SERVICE.price, SAMPLE_SERVICE.unit)}</p>
                     </div>
                     <div className="row-actions">
                       <button type="button" className="btn" onClick={() => addService({ id: "", ...SAMPLE_SERVICE })}>
@@ -278,21 +278,13 @@ export default function BuilderPage() {
                             {!s.visible && <span style={{ marginLeft: "0.6rem", fontWeight: 400 }}>(disembunyikan)</span>}
                           </p>
                           {s.description && <p style={{ color: "var(--muted)" }}>{s.description}</p>}
-                          <p style={{ whiteSpace: "nowrap" }}>{rp(s.price)} / {s.unit}</p>
+                          <p style={{ whiteSpace: "nowrap" }}>{priceLine(s.price, s.unit)}</p>
                         </div>
                         <div className="row-actions">
-                          <button
-                            type="button"
-                            onClick={() => updateService(s.id, { visible: !s.visible })}
-                            className="btn"
-                            aria-label={`${s.visible ? "Sembunyikan" : "Tampilkan"} ${s.name}`}
-                          >
-                            {s.visible ? <Eye size={18} /> : <EyeOff size={18} />} {s.visible ? "Sembunyikan" : "Tampilkan"}
-                          </button>
                           <button type="button" className="btn" onClick={() => startEdit(s)} aria-label={`Ubah ${s.name}`}>
                             <Edit3 size={18} /> Ubah
                           </button>
-                          <ConfirmDelete name={s.name} onConfirm={() => removeService(s.id)} />
+                          <RowMenu name={s.name} visible={s.visible} onToggle={() => updateService(s.id, { visible: !s.visible })} onDelete={() => removeService(s.id)} />
                         </div>
                       </div>
                       )

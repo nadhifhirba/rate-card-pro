@@ -6,7 +6,7 @@ import { Plus, Save } from "@/components/icons";
 import { Dock } from "@/components/dock";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { useStore } from "@/lib/store";
-import { MAX_PRICE, MAX_QTY, rp, totals } from "@/lib/format";
+import { MAX_PRICE, MAX_QTY, priceLine, rp, totals, unitNoun } from "@/lib/format";
 import type { Totals } from "@/lib/format";
 
 const numErr = (raw: string, opts: { label: string; max: number; allowZero?: boolean; integer?: boolean; unit?: "%" | "Rp" }): string => {
@@ -78,7 +78,7 @@ export default function CalculatorPage() {
   const shown = figuresValid ? lastGood.current : lastGood.current && lastGood.current.t.subtotal === live.subtotal ? lastGood.current : null;
   const grandTotal = shown ? shown.t.total : live.total;
   const savedRef = useRef<HTMLDivElement>(null);
-  const recapNo = items.length > 0 ? 3 : 0;
+  const recapNo = visible.length > 0 ? 3 : 0;
   const savedNo = recapNo ? 4 : 3;
 
   const nameErr = quoteName.trim() === "" ? "Beri nama penawaran." : "";
@@ -163,7 +163,7 @@ export default function CalculatorPage() {
                   const err = on ? qtyErrors[s.id] : "";
                   return (
                     <div key={s.id} style={{ borderTop: "1px solid var(--rule)" }}>
-                      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "stretch", background: on ? "var(--tint)" : undefined }}>
+                      <div className="pick-row" style={{ background: on ? "var(--tint)" : undefined }}>
                         <button
                           type="button"
                           aria-pressed={on}
@@ -174,22 +174,24 @@ export default function CalculatorPage() {
                           <span className="checkbox" aria-hidden="true">{on ? "✓" : ""}</span>
                           <span>
                             <span style={{ fontWeight: 600, display: "block" }}>{s.name}</span>
-                            <span style={{ display: "block", whiteSpace: "nowrap" }}>{rp(s.price)} / {s.unit}</span>
+                            <span style={{ display: "block", whiteSpace: "nowrap" }}>{priceLine(s.price, s.unit)}</span>
                           </span>
                         </button>
                         {on && (
-                          <div style={{ padding: "0.5rem 0.25rem" }}>
-                            <label className="label" htmlFor={`qty-${s.id}`} style={{ marginBottom: 0, textAlign: "right" }}>Kuantitas</label>
-                            <input
-                              id={`qty-${s.id}`}
-                              inputMode="numeric"
-                              value={selected[s.id]}
-                              aria-invalid={!!err}
-                              aria-describedby={`qty-err-${s.id}`}
-                              onChange={(e) => { setSelected({ ...selected, [s.id]: e.target.value }); setSaved(null); }}
-                              className="field"
-                              style={{ width: "6rem", textAlign: "center" }}
-                            />
+                          <div className="pick-qty">
+                            <label className="label" htmlFor={`qty-${s.id}`}>Kuantitas</label>
+                            <div className="field-unit qty-unit" data-unit={unitNoun(s.unit)} style={{ ["--unit-w" as string]: `${unitNoun(s.unit).length * 0.56 + 0.5}rem` }}>
+                              <input
+                                id={`qty-${s.id}`}
+                                inputMode="numeric"
+                                value={selected[s.id]}
+                                aria-invalid={!!err}
+                                aria-describedby={`qty-err-${s.id}`}
+                                onChange={(e) => { setSelected({ ...selected, [s.id]: e.target.value }); setSaved(null); }}
+                                className="field"
+                                style={{ width: `${unitNoun(s.unit).length * 0.56 + 5}rem` }}
+                              />
+                            </div>
                           </div>
                         )}
                       </div>
@@ -202,7 +204,7 @@ export default function CalculatorPage() {
           </div>
         </section>
 
-        {items.length > 0 && (
+        {recapNo > 0 && (
           <section className="clause">
             <span className="clause-no">Pasal 2.{recapNo}</span>
             <div className="clause-body">
@@ -227,10 +229,17 @@ export default function CalculatorPage() {
                   {taxErr ? <p id="tax-err" className="field-error">{taxErr}</p> : <p className="hint">Tarif PPN umum saat ini 11%.</p>}
                 </div>
               </div>
-              {shown && !figuresValid && <p className="recap-note">Angka di bawah memakai isian terakhir yang benar. Perbaiki kolom yang ditandai merah untuk menghitung ulang.</p>}
-              {!shown && <p className="recap-note">Total muncul setelah kolom yang ditandai merah diperbaiki.</p>}
+              {items.length === 0 && <p className="recap-hint">Belum ada layanan dipilih. Centang layanan di atas, rinciannya muncul di sini.</p>}
+              {items.length > 0 && shown && !figuresValid && <p className="recap-note">Angka di bawah memakai isian terakhir yang benar. Perbaiki kolom yang ditandai merah untuk menghitung ulang.</p>}
+              {items.length > 0 && !shown && <p className="recap-note">Total muncul setelah kolom yang ditandai merah diperbaiki.</p>}
 
-              {shown ? (
+              {items.length === 0 ? (
+                <div className="recap recap-empty" aria-live="polite">
+                  <div className="recap-line"><span>Subtotal</span><span>{rp(0)}</span></div>
+                  <div className="recap-line"><span>PPN</span><span>{rp(0)}</span></div>
+                  <div className="recap-total"><span>Total</span><span>{rp(0)}</span></div>
+                </div>
+              ) : shown ? (
                 <div className={`recap${figuresValid ? "" : " recap-frozen"}`} aria-live="polite">
                   <div className="recap-line"><span>Subtotal</span><span>{rp(shown.t.subtotal)}</span></div>
                   {shown.t.discount > 0 && (

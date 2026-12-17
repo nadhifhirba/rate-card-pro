@@ -436,7 +436,7 @@ textarea.field { resize: vertical; }
 .dock-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .dock-reason { flex-basis: 100%; font-size: 1rem; color: var(--paper); }
 .dock-why { display: none; }
-.dock .btn-light:disabled, .dock .btn-ghost-light:disabled { background: var(--off-band); border-color: var(--off-band); color: var(--on-band); }
+.dock .btn-light:disabled, .dock .btn-ghost-light:disabled { background: transparent; border: 1px dashed var(--on-band); color: var(--paper); }
 
 .band-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
 .note-seal { border-left-color: var(--seal); }
@@ -597,3 +597,31 @@ body {
 }
 .offline-retry:active { opacity: 0.7; }
 .offline-retry:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+.recap-hint { max-width: 36rem; padding: 0.5rem 0.75rem; border-left: 4px solid var(--rule); background: var(--tint); font-size: 0.9375rem; }
+.recap-empty .recap-line, .recap-empty .recap-total { color: var(--muted); }
+.qty-unit { flex: none; }
+.qty-unit .field { text-align: right; padding-right: calc(0.75rem + var(--unit-w, 3.25rem)); }
+.qty-unit::after { font-weight: 500; }
+
+.row-more { position: relative; }
+.row-menu {
+  position: absolute; right: 0; top: calc(100% + 0.25rem); z-index: 20;
+  display: grid; min-width: 13rem; padding: 0.25rem 0;
+  background: var(--paper); border: 1px solid var(--ink); box-shadow: 0 6px 0 var(--hatch);
+}
+.row-menu-item {
+  display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0 1rem;
+  border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.row-menu-item:hover, .row-menu-item:focus-visible { background: var(--tint); }
+.row-menu-danger { color: var(--seal); }
+@media (max-width: 640px) { .row-menu { right: auto; left: 0; } }
+.pick-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+.pick-qty { padding: 0.5rem 0.25rem; }
+.pick-qty .label { margin-bottom: 0; text-align: right; }
+@media (max-width: 640px) {
+  .pick-row { grid-template-columns: minmax(0, 1fr); }
+  .pick-qty { display: flex; align-items: center; gap: 0.75rem; padding: 0 0.25rem 0.75rem 3rem; }
+  .pick-qty .label { text-align: left; }
+}

@@ -93,3 +93,7 @@ export const schedule = (total: number, terms: Terms, due: string) => {
     return { name: p.name, share: p.share, amount, due: addDays(due, p.after) };
   });
 };
+
+export const unitNoun = (unit: string) => unit.trim().replace(/^(per|\/)\s*/i, "") || "unit";
+
+export const priceLine = (price: number, unit: string) => `${rp(price)} per\u00a0${unitNoun(unit)}`;
