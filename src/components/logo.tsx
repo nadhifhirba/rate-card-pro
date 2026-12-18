@@ -36,11 +36,11 @@ export function Wordmark({ className = "wordmark-word", title }: Props) {
 
 export function Lockup({ className = "brand-lockup", title }: Props) {
   return (
-    <svg className={className} viewBox="56 -794 4434 806" {...a11y(title)}>
-      <g transform="translate(0 -850) scale(14)">
+    <svg className={className} viewBox="80 -960 4925 1252" {...a11y(title)}>
+      <g transform="translate(0 -1045.75) scale(22.25)">
         <Art />
       </g>
-      <g transform="translate(928 0)"><Word /></g>
+      <g transform="translate(1443 0)"><Word /></g>
     </svg>
   );
 }
