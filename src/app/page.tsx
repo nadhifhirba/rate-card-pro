@@ -3,31 +3,35 @@ import Link from "next/link";
 import { ArrowRight } from "@/components/icons";
 import { rp } from "@/lib/format";
 import { HomeLive } from "@/components/home-live";
+import { SampleStamp } from "@/components/sample-stamp";
 
 const clauses = [
   {
     href: "/builder",
     no: "Pasal 1",
+    time: "3 menit",
     title: "Kartu Tarif",
     desc: "Daftar layanan dan harga Anda. Layanan yang disembunyikan tidak muncul di Penawaran.",
   },
   {
     href: "/calculator",
     no: "Pasal 2",
+    time: "2 menit",
     title: "Penawaran",
     desc: "Pilih layanan, atur kuantitas, tambah diskon dan PPN. Total langsung terhitung.",
   },
   {
     href: "/invoice",
     no: "Pasal 3",
+    time: "1 menit",
     title: "Invoice",
     desc: "Ubah penawaran jadi invoice, lalu ekspor sebagai PDF.",
   },
 ];
 
 const sample = [
-  { name: "Desain antarmuka aplikasi, 12 layar", qty: 1, price: 7_200_000 },
-  { name: "Sistem komponen dan panduan gaya", qty: 1, price: 2_400_000 },
+  { name: "Desain UI, 12 layar", qty: 1, price: 7_200_000 },
+  { name: "Sistem komponen", qty: 1, price: 2_400_000 },
 ];
 
 const subtotal = sample.reduce((s, i) => s + i.qty * i.price, 0);
@@ -92,9 +96,18 @@ export default function Home() {
             </div>
             <div className="excerpt-pay">
               <p className="label">Pembayaran</p>
-              <p>BCA 000 000 0000 a.n. Dewi Kartika, jatuh tempo 14 hari.</p>
+              <p>Rekening Anda muncul di sini. Jatuh tempo 14 hari.</p>
             </div>
-            <span className="stamp" aria-hidden="true">Siap PDF</span>
+            <SampleStamp
+              number="PNW/XII/2026/014"
+              date="11 Desember 2026"
+              title="Penawaran: redesain aplikasi Toko Anyar"
+              items={sample.map((i) => ({ name: i.name, amount: i.qty * i.price }))}
+              subtotal={subtotal}
+              discount={discount}
+              tax={tax}
+              total={total}
+            />
           </figure>
         </div>
       </header>
@@ -104,7 +117,10 @@ export default function Home() {
           <h2 className="mid">Mulai dari Pasal&nbsp;1</h2>
           {clauses.map((c) => (
             <Link key={c.href} href={c.href} className="index-row">
-              <span className="index-no">{c.no}</span>
+              <span className="index-no">
+                {c.no}
+                <span className="index-time">{c.time}</span>
+              </span>
               <span className="index-body">
                 <span className="clause-title">{c.title}</span>
                 <span className="index-desc">{c.desc}</span>

@@ -231,6 +231,14 @@ h1, h2, h3 { text-wrap: balance; font-family: var(--font-serif); font-weight: 50
   padding: 0.2rem 0.7rem; border: 2px solid var(--seal); color: var(--seal); opacity: 0.8;
   font-family: var(--font-serif); font-size: 1.125rem; font-weight: 700; pointer-events: none;
 }
+.stamp-btn {
+  min-height: 44px; background: transparent; line-height: 1.2; cursor: pointer; pointer-events: auto;
+  transition: opacity 0.15s;
+}
+.stamp-btn:hover { opacity: 1; }
+.stamp-btn[aria-busy="true"] { cursor: progress; }
+.band .stamp-btn:focus-visible { outline: 3px solid var(--seal); outline-offset: 4px; }
+.index-time { display: block; font-weight: 400; font-size: 0.875rem; }
 
 /* ── Fields ── */
 .field, .select {
@@ -530,6 +538,8 @@ textarea.field { resize: vertical; }
   .row > .row-actions { grid-column: 1 / -1; justify-content: flex-start; }
   .index-row { grid-template-columns: minmax(0, 1fr) 48px; row-gap: 0.25rem; }
   .index-no { grid-column: 1 / -1; padding-top: 0; }
+  .index-time { display: inline; }
+  .index-time::before { content: " · "; }
   .paper-letterhead { padding: 1rem; }
   .paper-body { padding: 0 1rem; }
   .paper-meta { grid-template-columns: 1fr; }
