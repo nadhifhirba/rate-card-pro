@@ -31,8 +31,16 @@ export function HomeLive() {
         {ready && shown.length === 0 && <li className="live-empty">Belum ada layanan yang tampil.</li>}
         {ready && shown.length > 4 && <li className="live-more">dan {shown.length - 4} layanan lain</li>}
       </ul>
-      <p className="live-meta">
-        {ready ? `${quotes.length} penawaran tersimpan · ${unpaid} invoice belum lunas` : " "}
+      <p className="live-meta live-foot">
+        {!ready ? (
+          " "
+        ) : quotes.length === 0 ? (
+          <>
+            Belum ada penawaran. <Link href="/calculator" className="text-link">Buat di Pasal 2</Link>
+          </>
+        ) : (
+          `${quotes.length} penawaran tersimpan${unpaid > 0 ? ` · ${unpaid} invoice belum lunas` : ""}`
+        )}
       </p>
       <p className="live-foot">
         Tersimpan di peramban ini. <Link href="/builder" className="text-link">Ubah di Pasal 1</Link>
