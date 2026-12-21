@@ -95,19 +95,21 @@ export default function Home() {
               <div className="recap-total"><span>Total</span><span>{rp(total)}</span></div>
             </div>
             <div className="excerpt-pay">
-              <p className="label">Pembayaran</p>
-              <p>Rekening Anda muncul di sini. Jatuh tempo 14 hari.</p>
+              <div className="excerpt-pay-text">
+                <p className="label">Pembayaran</p>
+                <p>Rekening Anda muncul di sini. Jatuh tempo 14 hari.</p>
+              </div>
+              <SampleStamp
+                number="PNW/XII/2026/014"
+                date="11 Desember 2026"
+                title="Penawaran: redesain aplikasi Toko Anyar"
+                items={sample.map((i) => ({ name: i.name, amount: i.qty * i.price }))}
+                subtotal={subtotal}
+                discount={discount}
+                tax={tax}
+                total={total}
+              />
             </div>
-            <SampleStamp
-              number="PNW/XII/2026/014"
-              date="11 Desember 2026"
-              title="Penawaran: redesain aplikasi Toko Anyar"
-              items={sample.map((i) => ({ name: i.name, amount: i.qty * i.price }))}
-              subtotal={subtotal}
-              discount={discount}
-              tax={tax}
-              total={total}
-            />
           </figure>
         </div>
       </header>
