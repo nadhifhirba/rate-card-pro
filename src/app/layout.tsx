@@ -13,7 +13,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Kontrak', statusBarStyle: 'default' },
-  icons: { apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }], apple: '/icons/apple-touch-icon.png' },
   title: { default: "Kontrak, kartu tarif dan invoice untuk freelancer", template: "%s · Kontrak" },
   description:
     "Susun kartu tarif, hitung penawaran proyek, dan terbitkan invoice dalam satu dokumen bernomor pasal. Untuk freelancer Indonesia.",
