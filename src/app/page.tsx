@@ -30,8 +30,8 @@ const clauses = [
 ];
 
 const sample = [
-  { name: "Desain UI, 12 layar", qty: 1, price: 7_200_000 },
-  { name: "Sistem komponen", qty: 1, price: 2_400_000 },
+  { name: "Desain antarmuka aplikasi", qty: 1, price: 7_200_000 },
+  { name: "Sistem komponen dan panduan gaya", qty: 1, price: 2_400_000 },
 ];
 
 const subtotal = sample.reduce((s, i) => s + i.qty * i.price, 0);
@@ -52,7 +52,10 @@ export default function Home() {
                 <span className="line-rise">Buat kartu tarif,</span>
               </span>
               <span className="line-mask">
-                <span className="line-rise d2">penawaran, dan&nbsp;invoice</span>
+                <span className="line-rise d2">penawaran, dan</span>
+              </span>
+              <span className="line-mask">
+                <span className="line-rise d3">invoice</span>
               </span>
             </h1>
             <p className="band-lede fade-in">Tulis harga sebelum kerja dimulai, hitung proyek, lalu terbitkan&nbsp;invoice.</p>

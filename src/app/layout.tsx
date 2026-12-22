@@ -1,4 +1,3 @@
-import pkg from "../../package.json";
 import type { Metadata, Viewport } from "next";
 import { SwRegister } from '@/components/sw-register';
 import type { ReactNode } from "react";
@@ -39,7 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <Rail />
         <main id="content" tabIndex={-1} className="main">
           {children}
-          <p className="endnote">Kontrak versi {pkg.version} · diperbarui {UPDATED}</p>
+          <p className="endnote">Kontrak · diperbarui {UPDATED}</p>
         </main>
       </body>
     </html>

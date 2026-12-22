@@ -23,8 +23,12 @@ export function Rail() {
   const nServices = useStore((s) => s.services.filter((x) => x.visible).length);
   const nQuotes = useStore((s) => s.quotes.length);
   const nInvoices = useStore((s) => s.invoices.length);
-  const counts: Record<string, string> = date
-    ? { "/builder": `${nServices} layanan`, "/calculator": `${nQuotes} tersimpan`, "/invoice": `${nInvoices} terbit` }
+  const counts: Record<string, { text: string; empty: boolean }> = date
+    ? {
+        "/builder": { text: nServices ? `${nServices} layanan` : "belum ada", empty: nServices === 0 },
+        "/calculator": { text: nQuotes ? `${nQuotes} tersimpan` : "belum ada", empty: nQuotes === 0 },
+        "/invoice": { text: nInvoices ? `${nInvoices} terbit` : "belum ada", empty: nInvoices === 0 },
+      }
     : {};
 
   useEffect(() => {
@@ -62,7 +66,9 @@ export function Rail() {
           >
             <span className="rail-link-no">{s.no}</span>
             <span className="rail-link-name">{s.label}</span>
-            {counts[s.href] && <span className="rail-link-count">{counts[s.href]}</span>}
+            {counts[s.href] && (
+              <span className={`rail-link-count${counts[s.href].empty ? " is-empty" : ""}`}>{counts[s.href].text}</span>
+            )}
           </Link>
         ))}
       </nav>
