@@ -25,7 +25,7 @@ export function Rail() {
   const nInvoices = useStore((s) => s.invoices.length);
   const counts: Record<string, { text: string; empty: boolean }> = date
     ? {
-        "/builder": { text: nServices ? `${nServices} layanan` : "belum ada", empty: nServices === 0 },
+        "/builder": { text: nServices ? `${nServices} layanan tampil` : "belum ada", empty: nServices === 0 },
         "/calculator": { text: nQuotes ? `${nQuotes} tersimpan` : "belum ada", empty: nQuotes === 0 },
         "/invoice": { text: nInvoices ? `${nInvoices} terbit` : "belum ada", empty: nInvoices === 0 },
       }

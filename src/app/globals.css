@@ -352,6 +352,7 @@ textarea.field { resize: vertical; }
 .ledger td { padding: 0.75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .ledger .num, .ledger th.num { text-align: right; white-space: nowrap; }
 .recap { display: grid; gap: 0.4rem; margin-left: auto; width: min(100%, 24rem); }
+.excerpt .recap { width: 100%; margin-left: 0; }
 .recap-line { display: flex; justify-content: space-between; gap: 1rem; padding: 0 0.75rem; }
 .recap-line span:last-child { text-align: right; }
 .recap-line span:last-child, .recap-total span:last-child { white-space: nowrap; }
@@ -394,6 +395,8 @@ textarea.field { resize: vertical; }
 .clause-body > .recap-note { max-width: 36rem; }
 .recap-note { padding: 0.5rem 0.75rem; border-left: 4px solid var(--error); background: var(--error-tint); font-size: 0.9375rem; color: var(--ink); }
 .paper-ask { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 600; color: var(--paper); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; }
+.paper-ask { position: relative; }
+.paper-ask::after { content: ""; position: absolute; inset: -12px -4px; }
 .paper-empty { color: var(--placeholder); font-style: italic; }
 .ledger-paper td:first-child { width: 100%; }
 .ledger-name { display: block; font-weight: 600; }

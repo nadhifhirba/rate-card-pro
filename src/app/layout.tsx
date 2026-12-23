@@ -25,7 +25,6 @@ export const viewport: Viewport = {
   themeColor: "#14213d",
 };
 
-const UPDATED = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date());
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -38,7 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <Rail />
         <main id="content" tabIndex={-1} className="main">
           {children}
-          <p className="endnote">Kontrak · diperbarui {UPDATED}</p>
+          <p className="endnote">Kontrak</p>
         </main>
       </body>
     </html>

@@ -110,8 +110,8 @@ export function SampleStamp({ number, date, title, items, subtotal, discount, ta
   };
 
   return (
-    <button type="button" className="stamp stamp-btn" onClick={open} aria-busy={busy}>
-      Siap PDF<span className="sr-only">, buka contoh penawaran sebagai PDF di tab baru</span>
+    <button type="button" className="stamp stamp-btn" onClick={open} aria-busy={busy} aria-label="Siap PDF, buka contoh penawaran sebagai PDF di tab baru">
+      Siap PDF
     </button>
   );
 }
